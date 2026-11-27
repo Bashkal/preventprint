@@ -4,6 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "./supabase/public";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import type { Blueprint, Medium, SectionType, Setting, Status } from "./blueprints";
+import { toSectionModel, type SectionModelRow } from "./models/shared";
 
 const LANG = "en"; // the site is English-first; Turkish comes with next-intl
 
@@ -116,7 +117,18 @@ export async function getBlueprint(slug: string): Promise<Blueprint | undefined>
     for (const s of sections ?? []) {
       if (s.lang === LANG || !chosen.has(s.section_type)) chosen.set(s.section_type, s);
     }
-    return toBlueprint(row, [...chosen.values()]);
+
+    // 3D models are optional: if the table is missing or the query fails, the page still renders
+    const { data: modelRows, error: modelsError } = await supabase
+      .from("section_assets")
+      .select("id, section_type, title, display_path, source_path, display_bytes, source_bytes")
+      .eq("blueprint_id", row.id)
+      .order("sort_order")
+      .order("created_at")
+      .returns<SectionModelRow[]>();
+    if (modelsError) console.error(`3D models unavailable for "${slug}":`, modelsError.message);
+
+    return { ...toBlueprint(row, [...chosen.values()]), models: (modelRows ?? []).map(toSectionModel) };
   } catch (err) {
     console.error(`Supabase unavailable for "${slug}", using sample data:`, err);
     return SAMPLE_BLUEPRINTS.find((b) => b.slug === slug);

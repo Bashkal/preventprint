@@ -138,3 +138,9 @@ body {
   outline: 2px solid var(--leaf);
   outline-offset: 2px;
 }
+
+/* 3D viewer loading bar */
+model-viewer::part(default-progress-bar) {
+  height: 3px;
+  background-color: var(--leaf);
+}

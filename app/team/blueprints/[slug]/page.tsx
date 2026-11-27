@@ -7,6 +7,8 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { canEdit, requireViewer, type TeamMember } from "@/lib/team";
 import { SECTION_ICONS } from "@/components/icons";
 import { DetailsForm, SectionEditor } from "@/components/team/TeamForms";
+import { ModelUploader } from "@/components/team/ModelUploader";
+import { MODEL_SECTIONS, toSectionModel, type SectionModelRow } from "@/lib/models/shared";
 
 export default function EditBlueprintPage({ params }: PageProps<"/team/blueprints/[slug]">) {
   return (
@@ -51,14 +53,22 @@ async function Editor({ params }: { params: PageProps<"/team/blueprints/[slug]">
     .maybeSingle<Row>();
   if (!b) notFound();
 
-  const [{ data: rows }, { data: team }] = await Promise.all([
+  const [{ data: rows }, { data: team }, { data: modelRows }] = await Promise.all([
     supabase
       .from("blueprint_sections")
       .select("section_type, lang, content, updated_at")
       .eq("blueprint_id", b.id)
       .returns<{ section_type: SectionType; lang: string; content: string; updated_at: string }[]>(),
     supabase.from("team_members").select("user_id, display_name, is_admin, sections").returns<TeamMember[]>(),
+    supabase
+      .from("section_assets")
+      .select("id, section_type, title, display_path, source_path, display_bytes, source_bytes")
+      .eq("blueprint_id", b.id)
+      .order("sort_order")
+      .order("created_at")
+      .returns<SectionModelRow[]>(),
   ]);
+  const models = (modelRows ?? []).map(toSectionModel);
 
   const text = (t: SectionType, lang: string) => rows?.find((r) => r.section_type === t && r.lang === lang);
   const ownersOf = (t: SectionType) =>
@@ -156,6 +166,16 @@ async function Editor({ params }: { params: PageProps<"/team/blueprints/[slug]">
                 <div className="mt-4 max-w-[68ch] space-y-3 whitespace-pre-line rounded-xl bg-bg p-5 text-[15px]">{en.content}</div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-rule p-5 text-ink-soft">Not written yet.</p>
+              )}
+
+              {MODEL_SECTIONS.includes(s.type) && (
+                <ModelUploader
+                  blueprintId={b.id}
+                  slug={b.slug}
+                  sectionType={s.type}
+                  models={models.filter((m) => m.sectionType === s.type)}
+                  canEdit={editable}
+                />
               )}
             </section>
           );

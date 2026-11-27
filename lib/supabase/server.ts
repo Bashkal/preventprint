@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 /**
  * Supabase client for the team area: Server Components, Server Actions and Route Handlers.
@@ -12,6 +13,9 @@ export async function createServerSupabase() {
   if (!url || !key) {
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   }
+  // Session checks compare the token's expiry with the current time, so they must run at request time,
+  // never during prerendering (Next.js 16 Cache Components).
+  await connection();
   const cookieStore = await cookies();
   return createServerClient(url, key, {
     cookies: {

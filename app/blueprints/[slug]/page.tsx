@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, Clock, Coins, Leaf, School } from "lucide-react";
 import {
   SECTIONS,
@@ -13,6 +14,7 @@ import { MediumBadge } from "@/components/MediumTag";
 import { DeviceIllustration } from "@/components/DeviceIllustration";
 import { CtaBand } from "@/components/CtaBand";
 import { MEDIUM_ICONS, SECTION_ICONS } from "@/components/icons";
+import { SectionModels } from "@/components/SectionModels";
 
 export async function generateStaticParams() {
   const blueprints = await getBlueprints();
@@ -25,7 +27,39 @@ export async function generateMetadata({ params }: PageProps<"/blueprints/[slug]
   return { title: b?.title ?? "Blueprint not found" };
 }
 
-export default async function BlueprintPage({ params }: PageProps<"/blueprints/[slug]">) {
+// The slug comes from the URL, so the page body waits behind <Suspense>. Navigating to a blueprint shows
+// the green hero placeholder at once instead of blocking (Next.js 16 instant navigation).
+export default function BlueprintPage({ params }: PageProps<"/blueprints/[slug]">) {
+  return (
+    <Suspense fallback={<BlueprintPlaceholder />}>
+      <BlueprintContent params={params} />
+    </Suspense>
+  );
+}
+
+function BlueprintPlaceholder() {
+  return (
+    <div aria-busy="true" aria-label="Loading blueprint">
+      <div className="hero-bg">
+        <div className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6">
+          <div className="h-4 w-28 rounded bg-white/15" />
+          <div className="mt-8 h-12 w-full max-w-xl rounded-lg bg-white/15" />
+          <div className="mt-4 h-5 w-full max-w-lg rounded bg-white/10" />
+          <div className="mt-8 flex gap-3">
+            <div className="h-14 w-40 rounded-full bg-white/10" />
+            <div className="h-14 w-36 rounded-full bg-white/10" />
+          </div>
+        </div>
+      </div>
+      <div className="mx-auto -mt-10 max-w-7xl px-4 sm:px-6">
+        <div className="card h-14" />
+        <div className="card mt-8 h-64" />
+      </div>
+    </div>
+  );
+}
+
+async function BlueprintContent({ params }: { params: PageProps<"/blueprints/[slug]">["params"] }) {
   const { slug } = await params;
   const b = await getBlueprint(slug);
   if (!b) notFound();
@@ -126,10 +160,13 @@ export default async function BlueprintPage({ params }: PageProps<"/blueprints/[
                       Being written by {s.owner}. Target date: {b.due}.
                       {s.type === "application_code" && b.medium === "air" &&
                         " An online Wokwi simulation will be linked here."}
-                      {s.type === "mechanical_design" && " Drawings and a 3D CAD model will be added here."}
+                      {s.type === "mechanical_design" &&
+                        !(b.models ?? []).some((m) => m.sectionType === "mechanical_design") &&
+                        " Drawings and a 3D CAD model will be added here."}
                     </span>
                   </p>
                 )}
+                <SectionModels models={(b.models ?? []).filter((m) => m.sectionType === s.type)} />
               </section>
             );
           })}

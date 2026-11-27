@@ -1,6 +1,8 @@
 // Blueprint types, fixed lists and display helpers. Safe to import in client components.
 // Data access (Supabase) lives in lib/data.ts, which is server-only.
 
+import type { SectionModel } from "./models/shared";
+
 export type Medium = "air" | "water" | "soil" | "chemicals";
 export type Setting = "school" | "home" | "workshop" | "outdoors";
 export type Status = "draft" | "in_review" | "published";
@@ -52,6 +54,8 @@ export type Blueprint = {
   sections: Partial<Record<SectionType, string[]>>;
   /** How many of the six sections are written (counted in the database). */
   sectionsDone: number;
+  /** 3D models for Mechanical design and Spatial placement (detail page only). */
+  models?: SectionModel[];
 };
 
 export function mediumName(id: Medium) {
