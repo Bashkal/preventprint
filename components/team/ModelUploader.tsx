@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Box, Download, Eye, EyeOff, Trash2, Upload } from "lucide-react";
 import type { SectionType } from "@/lib/blueprints";
 import { MODELS_BUCKET, keepsSourceStl, storageName, type SectionModel } from "@/lib/models/shared";
-import { formatBytes, formatSize, stlToGlb, UNITS, type Converted, type Unit } from "@/lib/models/convert";
+import { formatBytes, formatSize, inspectGlb, stlToGlb, UNITS, type Converted, type Unit } from "@/lib/models/convert";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
 import { deleteModel, registerModel } from "@/app/team/models/actions";
 import { ModelViewer } from "../ModelViewer";
@@ -21,6 +21,8 @@ type Props = {
 export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit }: Props) {
   const router = useRouter();
   const keepStl = keepsSourceStl(sectionType);
+  // Room models may come as GLB with colours; printed parts need STL
+  const acceptsGlb = !keepStl;
   const inputRef = useRef<HTMLInputElement>(null);
 
   const [file, setFile] = useState<File | null>(null);
@@ -30,6 +32,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
   const [busy, setBusy] = useState<"" | "converting" | "uploading">("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const isGlb = Boolean(file && /\.glb$/i.test(file.name));
 
   // Convert whenever the file or the unit changes
   useEffect(() => {
@@ -39,7 +42,14 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
     // eslint-disable-next-line react-hooks/set-state-in-effect -- shows progress for the async conversion below
     setBusy("converting");
     setError("");
-    stlToGlb(file, unit)
+    const isGlb = /\.glb$/i.test(file.name);
+    const run =
+      isGlb && keepStl
+        ? Promise.reject(new Error("Printed parts need an STL file, so it can be downloaded for 3D printing."))
+        : isGlb
+          ? inspectGlb(file)
+          : stlToGlb(file, unit);
+    run
       .then((c) => {
         if (cancelled) return;
         url = URL.createObjectURL(c.glb);
@@ -51,7 +61,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [file, unit]);
+  }, [file, unit, keepStl]);
 
   function reset() {
     setFile(null);
@@ -72,7 +82,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
     const supabase = createBrowserSupabase();
     const base = `${blueprintId}/${sectionType}/${storageName(title)}`;
     const glbPath = `${base}.glb`;
-    const stlPath = keepStl ? `${base}.stl` : null;
+    const stlPath = keepStl && !isGlb ? `${base}.stl` : null;
 
     const uploaded: string[] = [];
     try {
@@ -140,28 +150,35 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
         <div className="mt-5 rounded-xl border border-dashed border-rule bg-bg p-5">
           <p className="font-semibold">Add a model</p>
           <p className="mt-1 text-sm text-ink-soft">
-            In SketchUp: File &gt; Export &gt; 3D Model &gt; STL. It is converted for the web in your browser.
+            {acceptsGlb ? (
+              <>
+                For colours and textures, export from SketchUp: File &gt; Export &gt; 3D Model &gt; GLTF Binary File
+                (*.glb). STL also works, but it is shown in one plain colour.
+              </>
+            ) : (
+              <>In SketchUp: File &gt; Export &gt; 3D Model &gt; STL. It is converted for the web in your browser.</>
+            )}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_11rem]">
             <div>
               <label htmlFor={`${sectionType}-stl`} className="block text-sm font-semibold">
-                STL file
+                {acceptsGlb ? "GLB or STL file" : "STL file"}
               </label>
               <input
                 ref={inputRef}
                 id={`${sectionType}-stl`}
                 type="file"
-                accept=".stl,model/stl"
+                accept={acceptsGlb ? ".glb,.stl,model/gltf-binary,model/stl" : ".stl,model/stl"}
                 onChange={(e) => {
                   const f = e.target.files?.[0] ?? null;
                   setFile(f);
                   setNotice("");
-                  if (f && !title) setTitle(f.name.replace(/\.stl$/i, "").replace(/[_-]+/g, " "));
+                  if (f && !title) setTitle(f.name.replace(/\.(stl|glb)$/i, "").replace(/[_-]+/g, " "));
                 }}
                 className="mt-1.5 block w-full text-sm file:mr-3 file:rounded-full file:border-0 file:bg-forest file:px-4 file:py-2 file:font-semibold file:text-white hover:file:bg-forest-2"
               />
             </div>
-            <div>
+            <div className={isGlb ? "hidden" : ""}>
               <label htmlFor={`${sectionType}-unit`} className="block text-sm font-semibold">
                 Units in the file
               </label>
@@ -180,7 +197,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
             </div>
           </div>
 
-          {busy === "converting" && <p className="mt-4 text-sm text-ink-soft">Converting…</p>}
+          {busy === "converting" && <p className="mt-4 text-sm text-ink-soft">{isGlb ? "Opening…" : "Converting…"}</p>}
 
           {converted && (
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_16rem]">
@@ -196,7 +213,9 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
                       Are the units right?
                     </p>
                   ) : (
-                    <p className="mt-1 text-ink-soft">Wrong size? Change the units above.</p>
+                    <p className="mt-1 text-ink-soft">
+                      {isGlb ? "Wrong size? Check the model units in SketchUp." : "Wrong size? Change the units above."}
+                    </p>
                   )}
                 </div>
                 <p className="text-ink-soft">

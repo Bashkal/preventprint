@@ -3,6 +3,7 @@
 import { Box3, Mesh, MeshStandardMaterial, Scene, Vector3 } from "three";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export type Unit = "mm" | "cm" | "m" | "in";
@@ -75,6 +76,41 @@ export async function stlToGlb(file: File, unit: Unit): Promise<Converted> {
   material.dispose();
 
   return { glb: new Blob([result], { type: "model/gltf-binary" }), triangles, size: { x: size.x, y: size.y, z: size.z } };
+}
+
+/**
+ * A GLB exported from SketchUp (File > Export > 3D Model > GLTF Binary) keeps its colours and textures,
+ * so it is uploaded unchanged. It is only opened here to check that it is valid and to measure it.
+ * glTF is always in metres with Y up, so no unit choice is needed.
+ */
+export async function inspectGlb(file: File): Promise<Converted> {
+  if (!/\.glb$/i.test(file.name)) throw new Error("Choose a .glb file.");
+  if (file.size > MAX_STL_BYTES) throw new Error("The file is larger than 50 MB. Simplify the model or reduce texture sizes.");
+
+  const buffer = await file.arrayBuffer();
+  const magic = new TextDecoder().decode(new Uint8Array(buffer, 0, 4));
+  if (magic !== "glTF") {
+    throw new Error('This is not a GLB file. In SketchUp choose File > Export > 3D Model > "GLTF Binary File (*.glb)".');
+  }
+  let gltf;
+  try {
+    gltf = await new GLTFLoader().parseAsync(buffer, "");
+  } catch {
+    throw new Error("The GLB file could not be opened. Export it again from SketchUp.");
+  }
+
+  let triangles = 0;
+  gltf.scene.traverse((o) => {
+    const mesh = o as Mesh;
+    if (mesh.isMesh && mesh.geometry) {
+      const g = mesh.geometry;
+      triangles += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    }
+  });
+  if (triangles < 1) throw new Error("The GLB file has no geometry.");
+
+  const size = new Box3().setFromObject(gltf.scene).getSize(new Vector3());
+  return { glb: new Blob([buffer], { type: "model/gltf-binary" }), triangles: Math.round(triangles), size: { x: size.x, y: size.y, z: size.z } };
 }
 
 export { formatBytes, formatSize } from "./format";
