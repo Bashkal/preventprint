@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { SECTIONS } from "@/lib/blueprints";
 
 export const metadata: Metadata = { title: "Contribute" };
@@ -10,7 +11,7 @@ const steps = [
   },
   {
     title: "Describe your blueprint",
-    body: "Open an issue on our GitHub page with the problem it addresses, the medium and setting, and which of the six sections you can write. A submission form on this site is coming in December.",
+    body: "Use the form on this site. Health risk and Limitations and safety are required; write what you know in the other sections and the team can help with the rest.",
   },
   {
     title: "Write in English or your own language",
@@ -54,12 +55,12 @@ export default function ContributePage() {
           <p className="mt-4 text-sm text-ink-soft">
             A section that does not apply, such as code for a soil test, says why in one line.
           </p>
-          <a
-            href="https://github.com/Bashkal/preventprint/issues/new"
+          <Link
+            href="/contribute/new"
             className="mt-5 inline-block rounded-full bg-forest px-5 py-2.5 font-semibold text-white hover:bg-forest-2"
           >
-            Open an issue on GitHub
-          </a>
+            Write a blueprint
+          </Link>
         </aside>
       </div>
     </div>

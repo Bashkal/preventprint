@@ -1,0 +1,48 @@
+// Server-only helpers for the team area. Do not import in client components.
+
+import { redirect } from "next/navigation";
+import type { SectionType } from "./blueprints";
+import { createServerSupabase } from "./supabase/server";
+
+export type TeamMember = {
+  user_id: string;
+  display_name: string;
+  is_admin: boolean;
+  sections: SectionType[];
+};
+
+export type Viewer = {
+  userId: string;
+  email: string;
+  name: string;
+  /** null while the account waits for approval */
+  member: TeamMember | null;
+};
+
+/** The signed-in person, or a redirect to the sign-in page. */
+export async function requireViewer(next = "/team"): Promise<Viewer> {
+  const supabase = await createServerSupabase();
+  const { data } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (!userId) redirect(`/login?next=${encodeURIComponent(next)}`);
+
+  const [{ data: profile }, { data: member }] = await Promise.all([
+    supabase.from("profiles").select("display_name, email").eq("user_id", userId).maybeSingle(),
+    supabase
+      .from("team_members")
+      .select("user_id, display_name, is_admin, sections")
+      .eq("user_id", userId)
+      .maybeSingle<TeamMember>(),
+  ]);
+
+  return {
+    userId,
+    email: profile?.email ?? String(data?.claims?.email ?? ""),
+    name: member?.display_name ?? profile?.display_name ?? "",
+    member: member ?? null,
+  };
+}
+
+export function canEdit(viewer: Viewer, section: SectionType) {
+  return Boolean(viewer.member && (viewer.member.is_admin || viewer.member.sections.includes(section)));
+}

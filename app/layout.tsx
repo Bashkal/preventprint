@@ -60,7 +60,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <a className="underline hover:text-ink" href="https://github.com/Bashkal/preventprint">
                 GitHub
               </a>
-              . Türkçe sürüm hazırlanıyor.
+              . Türkçe sürüm hazırlanıyor. ·{" "}
+              <Link className="underline hover:text-ink" href="/login">
+                Team sign in
+              </Link>
             </p>
           </div>
         </footer>
