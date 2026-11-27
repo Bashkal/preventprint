@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Leaf } from "lucide-react";
+import { Suspense } from "react";
+import { Leaf } from "lucide-react";
+import { AccountMenu, SignInLinks } from "@/components/AccountMenu";
 import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 
@@ -39,13 +41,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </Link>
               ))}
             </nav>
-            <Link
-              href="/blueprints"
-              className="hidden items-center gap-2 rounded-full bg-mint-strong px-4 py-2 text-sm font-semibold text-forest hover:bg-white sm:inline-flex"
-            >
-              Browse blueprints
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <Suspense fallback={<SignInLinks />}>
+              <AccountMenu />
+            </Suspense>
           </div>
         </header>
         <main className="flex-1">{children}</main>
@@ -60,10 +58,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <a className="underline hover:text-ink" href="https://github.com/Bashkal/preventprint">
                 GitHub
               </a>
-              . Türkçe sürüm hazırlanıyor. ·{" "}
-              <Link className="underline hover:text-ink" href="/login">
-                Team sign in
-              </Link>
+              . Türkçe sürüm hazırlanıyor.
             </p>
           </div>
         </footer>

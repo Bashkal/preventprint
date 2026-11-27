@@ -21,10 +21,17 @@ export type Viewer = {
 
 /** The signed-in person, or a redirect to the sign-in page. */
 export async function requireViewer(next = "/team"): Promise<Viewer> {
+  const viewer = await getViewer();
+  if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  return viewer;
+}
+
+/** The signed-in person, or null for visitors. Never redirects. */
+export async function getViewer(): Promise<Viewer | null> {
   const supabase = await createServerSupabase();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
-  if (!userId) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!userId) return null;
 
   const [{ data: profile }, { data: member }] = await Promise.all([
     supabase.from("profiles").select("display_name, email").eq("user_id", userId).maybeSingle(),

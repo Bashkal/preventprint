@@ -15,7 +15,7 @@ export default function TeamLayout({ children }: LayoutProps<"/team">) {
               Team blueprints
             </Link>
             <Link href="/team/members" className="text-ink hover:text-leaf">
-              Members
+              Admin panel
             </Link>
           </nav>
           <form action={signOut}>

@@ -8,7 +8,7 @@ import { requireViewer, type TeamMember } from "@/lib/team";
 export default function MembersPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <h1 className="display text-3xl font-bold sm:text-4xl">Members</h1>
+      <h1 className="display text-3xl font-bold sm:text-4xl">Admin panel: members</h1>
       <Suspense fallback={<p className="mt-6 text-ink-soft">Loading…</p>}>
         <Members />
       </Suspense>
