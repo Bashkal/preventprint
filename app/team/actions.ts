@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { MEDIA, SECTIONS, SETTINGS, type SectionType } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
+import { otherLang, translateTexts, type Lang } from "@/lib/translate";
 
-export type FormState = { ok?: boolean; error?: string; message?: string; at?: number };
+export type FormState = { ok?: boolean; error?: string; message?: string; warning?: string; at?: number };
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const isSection = (s: string): s is SectionType => SECTIONS.some((x) => x.type === s);
@@ -16,7 +17,12 @@ function refreshPublic(slug: string) {
   updateTag(`blueprint:${slug}`);
 }
 
-/** Saves one section in English and, optionally, Turkish. RLS allows only the section's owners. */
+/**
+ * Saves one section. The blueprint's original language is written by the author; the other language is
+ * either written by hand (kept, never overwritten) or, when its box is left empty, machine-translated.
+ * Machine translation runs only when the source text changed or no translation exists yet.
+ * RLS allows only the section's owners (and admins) to write.
+ */
 export async function saveSection(_: FormState, fd: FormData): Promise<FormState> {
   const viewer = await requireViewer();
   const blueprintId = str(fd, "blueprintId");
@@ -25,28 +31,73 @@ export async function saveSection(_: FormState, fd: FormData): Promise<FormState
   if (!isSection(sectionType) || !blueprintId) return { error: "Something is missing. Reload the page and try again." };
 
   const supabase = await createServerSupabase();
-  for (const lang of ["en", "tr"] as const) {
-    const content = String(fd.get(lang) ?? "").replace(/\r\n/g, "\n").trim();
-    if (content.length > 20000) return { error: "This section is too long (over 20,000 characters)." };
-    const { error } = content
-      ? await supabase.from("blueprint_sections").upsert(
-          { blueprint_id: blueprintId, section_type: sectionType, lang, content, is_manual: true, updated_by: viewer.userId },
-          { onConflict: "blueprint_id,section_type,lang" },
-        )
-      : await supabase
-          .from("blueprint_sections")
-          .delete()
-          .match({ blueprint_id: blueprintId, section_type: sectionType, lang });
-    if (error) {
-      return {
-        error: /row-level security/i.test(error.message)
-          ? "You can only edit the sections assigned to you."
-          : `Could not save: ${error.message}`,
-      };
+  const { data: bp } = await supabase.from("blueprints").select("original_lang").eq("id", blueprintId).maybeSingle();
+  const source: Lang = bp?.original_lang === "tr" ? "tr" : "en";
+  const target = otherLang(source);
+  const clean = (v: FormDataEntryValue | null) => String(v ?? "").replace(/\r\n/g, "\n").trim();
+  const sourceText = clean(fd.get(source));
+  const manualTarget = clean(fd.get(target));
+  if (sourceText.length > 20000 || manualTarget.length > 20000) {
+    return { error: "This section is too long (over 20,000 characters)." };
+  }
+
+  const { data: existing } = await supabase
+    .from("blueprint_sections")
+    .select("lang, content, is_manual")
+    .match({ blueprint_id: blueprintId, section_type: sectionType })
+    .returns<{ lang: string; content: string; is_manual: boolean }[]>();
+  const prevSource = existing?.find((r) => r.lang === source);
+  const prevTarget = existing?.find((r) => r.lang === target);
+
+  const key = { blueprint_id: blueprintId, section_type: sectionType };
+  const write = (lang: Lang, content: string, isManual: boolean) =>
+    supabase
+      .from("blueprint_sections")
+      .upsert(
+        { ...key, lang, content, is_manual: isManual, updated_by: viewer.userId },
+        { onConflict: "blueprint_id,section_type,lang" },
+      );
+  const remove = (lang: Lang) => supabase.from("blueprint_sections").delete().match({ ...key, lang });
+  const failed = (message: string) => ({
+    error: /row-level security/i.test(message) ? "You can only edit the sections assigned to you." : `Could not save: ${message}`,
+  });
+
+  // 1. The author's text
+  const r1 = sourceText ? await write(source, sourceText, true) : await remove(source);
+  if (r1.error) return failed(r1.error.message);
+
+  // 2. The other language
+  let warning: string | undefined;
+  let translated = false;
+  if (manualTarget) {
+    const r2 = await write(target, manualTarget, true);
+    if (r2.error) return failed(r2.error.message);
+  } else if (!sourceText) {
+    const r2 = await remove(target);
+    if (r2.error) return failed(r2.error.message);
+  } else {
+    const needed = !prevTarget || prevTarget.is_manual || prevSource?.content !== sourceText;
+    if (needed) {
+      try {
+        const [text] = await translateTexts([sourceText], target, source);
+        const r2 = await write(target, text, false);
+        if (r2.error) return failed(r2.error.message);
+        translated = true;
+      } catch (e) {
+        // The author's text is saved; a hand-written translation they cleared is removed so it is not shown stale
+        if (prevTarget?.is_manual) await remove(target);
+        warning = `Saved, but the ${target === "tr" ? "Turkish" : "English"} translation could not be made: ${(e as Error).message}`;
+      }
     }
   }
+
   refreshPublic(slug);
-  return { ok: true, message: "Saved", at: Date.now() };
+  return {
+    ok: true,
+    message: translated ? `Saved · ${target === "tr" ? "Turkish" : "English"} machine translation updated` : "Saved",
+    warning,
+    at: Date.now(),
+  };
 }
 
 /** Admin: blueprint details and status. */
@@ -78,17 +129,58 @@ export async function saveDetails(_: FormState, fd: FormData): Promise<FormState
   if (due && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return { error: "Use a valid target date." };
 
   const supabase = await createServerSupabase();
+
+  // Turkish versions: a hand-written title is kept; everything else is machine-translated,
+  // but only when the English changed or no Turkish exists yet. "_mt" lists machine-translated languages.
+  type Loc<T> = { en?: T; tr?: T; _mt?: string[] };
+  const { data: prev } = await supabase
+    .from("blueprints")
+    .select("title, summary, highlights")
+    .eq("id", id)
+    .maybeSingle<{ title: Loc<string>; summary: Loc<string>; highlights: Loc<string[]> }>();
+  const stale = <T,>(p: Loc<T> | undefined, en: T) =>
+    !p?.tr || !p._mt?.includes("tr") || JSON.stringify(p.en) !== JSON.stringify(en);
+
+  const jobs: { field: "title" | "summary" | "highlights"; texts: string[] }[] = [];
+  if (!titleTr && stale(prev?.title, titleEn)) jobs.push({ field: "title", texts: [titleEn] });
+  if (summaryEn && stale(prev?.summary, summaryEn)) jobs.push({ field: "summary", texts: [summaryEn] });
+  if (highlights.length && stale(prev?.highlights, highlights)) jobs.push({ field: "highlights", texts: highlights });
+
+  const machine: Partial<Record<"title" | "summary" | "highlights", string[]>> = {};
+  let warning: string | undefined;
+  if (jobs.length) {
+    try {
+      const out = await translateTexts(jobs.flatMap((j) => j.texts), "tr", "en");
+      let i = 0;
+      for (const j of jobs) {
+        machine[j.field] = out.slice(i, i + j.texts.length);
+        i += j.texts.length;
+      }
+    } catch (e) {
+      warning = `Saved, but the Turkish translation could not be made: ${(e as Error).message}`;
+    }
+  }
+  const keepMachine = <T,>(p: Loc<T> | undefined, en: T) => (!stale(p, en) ? p!.tr : undefined);
+
+  const titleMt = titleTr ? undefined : (machine.title?.[0] ?? keepMachine(prev?.title, titleEn));
+  const summaryMt = summaryEn ? (machine.summary?.[0] ?? keepMachine(prev?.summary, summaryEn)) : undefined;
+  const highlightsMt = highlights.length ? (machine.highlights ?? keepMachine(prev?.highlights, highlights)) : undefined;
+
   const { error } = await supabase
     .from("blueprints")
     .update({
-      title: titleTr ? { en: titleEn, tr: titleTr } : { en: titleEn },
-      summary: { en: summaryEn },
+      title: titleTr
+        ? { en: titleEn, tr: titleTr }
+        : titleMt
+          ? { en: titleEn, tr: titleMt, _mt: ["tr"] }
+          : { en: titleEn },
+      summary: summaryMt ? { en: summaryEn, tr: summaryMt, _mt: ["tr"] } : { en: summaryEn },
       medium,
       setting: settings,
       cost_try: cost,
       due: due || null,
       status,
-      highlights: { en: highlights },
+      highlights: highlightsMt ? { en: highlights, tr: highlightsMt, _mt: ["tr"] } : { en: highlights },
     })
     .eq("id", id);
   if (error) {
@@ -98,7 +190,7 @@ export async function saveDetails(_: FormState, fd: FormData): Promise<FormState
     };
   }
   refreshPublic(slug);
-  return { ok: true, message: "Details saved", at: Date.now() };
+  return { ok: true, message: jobs.length && !warning ? "Details saved · Turkish updated" : "Details saved", warning, at: Date.now() };
 }
 
 /** Admin: start a new, empty draft blueprint. */
@@ -165,4 +257,97 @@ export async function removeMember(fd: FormData) {
   const supabase = await createServerSupabase();
   await supabase.from("team_members").delete().eq("user_id", userId);
   redirect("/team/members");
+}
+
+/**
+ * Admin: fills every missing translation in one go (sections, titles, summaries, overview points).
+ * Only adds what is missing; never touches hand-written text or existing translations.
+ */
+export async function fillMissingTranslations(): Promise<FormState> {
+  const viewer = await requireViewer();
+  if (!viewer.member?.is_admin) return { error: "Only admins can do this." };
+
+  type Loc<T> = { en?: T; tr?: T; _mt?: string[] };
+  const supabase = await createServerSupabase();
+  const [{ data: blueprints }, { data: sections }] = await Promise.all([
+    supabase
+      .from("blueprints")
+      .select("id, slug, original_lang, title, summary, highlights")
+      .returns<{ id: string; slug: string; original_lang: string; title: Loc<string>; summary: Loc<string>; highlights: Loc<string[]> }[]>(),
+    supabase
+      .from("blueprint_sections")
+      .select("blueprint_id, section_type, lang, content")
+      .returns<{ blueprint_id: string; section_type: string; lang: string; content: string }[]>(),
+  ]);
+
+  const have = new Set((sections ?? []).map((s) => `${s.blueprint_id}:${s.section_type}:${s.lang}`));
+  const sectionJobs = (sections ?? []).filter((s) => {
+    const bp = blueprints?.find((b) => b.id === s.blueprint_id);
+    const source = bp?.original_lang === "tr" ? "tr" : "en";
+    return s.lang === source && s.content.trim() && !have.has(`${s.blueprint_id}:${s.section_type}:${otherLang(source)}`);
+  });
+
+  // Details are English-first: add Turkish where it is missing
+  const detailJobs: { id: string; slug: string; field: "title" | "summary" | "highlights"; texts: string[] }[] = [];
+  for (const b of blueprints ?? []) {
+    if (b.title?.en && !b.title.tr) detailJobs.push({ id: b.id, slug: b.slug, field: "title", texts: [b.title.en] });
+    if (b.summary?.en && !b.summary.tr) detailJobs.push({ id: b.id, slug: b.slug, field: "summary", texts: [b.summary.en] });
+    if (b.highlights?.en?.length && !b.highlights.tr?.length)
+      detailJobs.push({ id: b.id, slug: b.slug, field: "highlights", texts: b.highlights.en });
+  }
+
+  if (sectionJobs.length === 0 && detailJobs.length === 0) {
+    return { ok: true, message: "Nothing to translate: every text already has both languages.", at: Date.now() };
+  }
+
+  let done = 0;
+  const touched = new Set<string>();
+  try {
+    // Sections, grouped by direction
+    for (const to of ["tr", "en"] as const) {
+      const jobs = sectionJobs.filter((s) => otherLang(s.lang) === to);
+      if (!jobs.length) continue;
+      const out = await translateTexts(jobs.map((j) => j.content), to, otherLang(to));
+      for (const [i, j] of jobs.entries()) {
+        const { error } = await supabase.from("blueprint_sections").insert({
+          blueprint_id: j.blueprint_id,
+          section_type: j.section_type,
+          lang: to,
+          content: out[i],
+          is_manual: false,
+          updated_by: viewer.userId,
+        });
+        if (!error) {
+          done++;
+          const bp = blueprints?.find((b) => b.id === j.blueprint_id);
+          if (bp) touched.add(bp.slug);
+        }
+      }
+    }
+    // Details
+    if (detailJobs.length) {
+      const out = await translateTexts(detailJobs.flatMap((j) => j.texts), "tr", "en");
+      let i = 0;
+      const updates = new Map<string, Record<string, unknown>>();
+      for (const j of detailJobs) {
+        const tr = out.slice(i, i + j.texts.length);
+        i += j.texts.length;
+        const b = blueprints!.find((x) => x.id === j.id)!;
+        const u = updates.get(j.id) ?? {};
+        u[j.field] = { ...b[j.field], tr: j.field === "highlights" ? tr : tr[0], _mt: ["tr"] };
+        updates.set(j.id, u);
+        touched.add(j.slug);
+      }
+      for (const [id, u] of updates) {
+        const { error } = await supabase.from("blueprints").update(u).eq("id", id);
+        if (!error) done += Object.keys(u).length;
+      }
+    }
+  } catch (e) {
+    for (const slug of touched) refreshPublic(slug);
+    return { error: `Stopped after ${done} translations: ${(e as Error).message}` };
+  }
+
+  for (const slug of touched) refreshPublic(slug);
+  return { ok: true, message: `${done} missing translations added.`, at: Date.now() };
 }

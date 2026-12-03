@@ -4,7 +4,7 @@ import { CheckCircle2, CircleDashed, Clock, PencilLine, UserCheck } from "lucide
 import { SECTIONS, mediumName, type Medium, type SectionType, type Status } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
-import { NewBlueprintForm } from "@/components/team/TeamForms";
+import { FillTranslationsButton, NewBlueprintForm } from "@/components/team/TeamForms";
 
 const STATUS_LABEL: Record<Status, string> = { draft: "Draft", in_review: "In review", published: "Published" };
 
@@ -116,6 +116,19 @@ async function Dashboard() {
 
       {viewer.member.is_admin && (
         <section className="card mt-10 p-6 sm:p-8">
+          <h2 className="text-xl font-bold">Translations</h2>
+          <p className="mt-1 max-w-[65ch] text-ink-soft">
+            New text is translated when it is saved. This fills in anything that has no translation yet, such as text
+            written before machine translation was set up. Hand-written translations are never changed.
+          </p>
+          <div className="mt-5">
+            <FillTranslationsButton />
+          </div>
+        </section>
+      )}
+
+      {viewer.member.is_admin && (
+        <section className="card mt-6 p-6 sm:p-8">
           <h2 className="text-xl font-bold">Start a new blueprint</h2>
           <p className="mt-1 text-ink-soft">Creates an empty draft. You fill in the details and the team writes the sections.</p>
           <div className="mt-5">

@@ -56,9 +56,9 @@ async function Editor({ params }: { params: PageProps<"/team/blueprints/[slug]">
   const [{ data: rows }, { data: team }, { data: modelRows }] = await Promise.all([
     supabase
       .from("blueprint_sections")
-      .select("section_type, lang, content, updated_at")
+      .select("section_type, lang, content, is_manual, updated_at")
       .eq("blueprint_id", b.id)
-      .returns<{ section_type: SectionType; lang: string; content: string; updated_at: string }[]>(),
+      .returns<{ section_type: SectionType; lang: string; content: string; is_manual: boolean; updated_at: string }[]>(),
     supabase.from("team_members").select("user_id, display_name, is_admin, sections").returns<TeamMember[]>(),
     supabase
       .from("section_assets")
@@ -118,7 +118,8 @@ async function Editor({ params }: { params: PageProps<"/team/blueprints/[slug]">
               id: b.id,
               slug: b.slug,
               titleEn: b.title.en ?? "",
-              titleTr: b.title.tr ?? "",
+              titleTr: (b.title as { _mt?: string[] })._mt?.includes("tr") ? "" : (b.title.tr ?? ""),
+              titleTrMachine: (b.title as { _mt?: string[] })._mt?.includes("tr") ? (b.title.tr ?? "") : "",
               summaryEn: b.summary?.en ?? "",
               medium: b.medium,
               settings: b.setting ?? [],
@@ -161,7 +162,14 @@ async function Editor({ params }: { params: PageProps<"/team/blueprints/[slug]">
               </p>
 
               {editable ? (
-                <SectionEditor blueprintId={b.id} slug={b.slug} sectionType={s.type} en={en?.content ?? ""} tr={tr?.content ?? ""} />
+                <SectionEditor
+                  blueprintId={b.id}
+                  slug={b.slug}
+                  sectionType={s.type}
+                  en={en?.content ?? ""}
+                  tr={tr?.is_manual ? tr.content : ""}
+                  trMachine={tr && !tr.is_manual ? tr.content : null}
+                />
               ) : en ? (
                 <div className="mt-4 max-w-[68ch] space-y-3 whitespace-pre-line rounded-xl bg-bg p-5 text-[15px]">{en.content}</div>
               ) : (

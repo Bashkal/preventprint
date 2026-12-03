@@ -1,8 +1,9 @@
 "use client";
 
 import { startTransition, useActionState, useState } from "react";
-import { CheckCircle2, Save } from "lucide-react";
+import { CheckCircle2, Languages, Save } from "lucide-react";
 import {
+  fillMissingTranslations,
   createBlueprint,
   saveDetails,
   saveMember,
@@ -21,6 +22,13 @@ function Feedback({ state, dirty }: { state: FormState; dirty: boolean }) {
     );
   }
   if (dirty) return <p className="text-sm text-ink-soft">Unsaved changes</p>;
+  if (state.ok && state.warning) {
+    return (
+      <p role="status" className="text-sm font-medium text-[#9a5b00]">
+        {state.warning}
+      </p>
+    );
+  }
   if (state.ok) {
     return (
       <p role="status" className="inline-flex items-center gap-1.5 text-sm font-medium text-leaf">
@@ -52,16 +60,21 @@ export function SectionEditor({
   sectionType,
   en,
   tr,
+  trMachine,
 }: {
   blueprintId: string;
   slug: string;
   sectionType: SectionType;
   en: string;
+  /** Hand-written Turkish, never overwritten by machine translation */
   tr: string;
+  /** Current machine translation, shown as a preview when there is no hand-written Turkish */
+  trMachine?: string | null;
 }) {
   const [state, action, pending] = useActionState(saveSection, {});
   const [dirty, setDirty] = useState(false);
-  const [showTr, setShowTr] = useState(Boolean(tr));
+  const [trManual, setTrManual] = useState(Boolean(tr));
+  const [trStart, setTrStart] = useState(tr);
 
   return (
     <form
@@ -94,21 +107,48 @@ export function SectionEditor({
           className="input mt-1.5"
         />
       </div>
-      {showTr ? (
+      {trManual ? (
         <div>
           <label htmlFor={`${sectionType}-tr`} className="block text-sm font-semibold">
-            Türkçe
+            Türkçe <span className="font-normal text-ink-soft">(written by hand)</span>
           </label>
-          <textarea id={`${sectionType}-tr`} name="tr" rows={6} defaultValue={tr} className="input mt-1.5" />
-          <p className="mt-1 text-sm text-ink-soft">Written by hand; machine translation will never overwrite it.</p>
+          <textarea
+            key={trStart}
+            id={`${sectionType}-tr`}
+            name="tr"
+            rows={6}
+            defaultValue={trStart}
+            aria-describedby={`${sectionType}-tr-help`}
+            className="input mt-1.5"
+          />
+          <p id={`${sectionType}-tr-help`} className="mt-1 text-sm text-ink-soft">
+            Machine translation will never overwrite this text. Empty the box and save to go back to machine translation.
+          </p>
         </div>
       ) : (
-        <>
-          <input type="hidden" name="tr" value={tr} />
-          <button type="button" onClick={() => setShowTr(true)} className="text-sm font-semibold text-leaf hover:underline">
-            Add a Turkish version
-          </button>
-        </>
+        <div className="rounded-xl border border-dashed border-rule bg-bg p-4">
+          <input type="hidden" name="tr" value="" />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-semibold">
+              Türkçe <span className="font-normal text-ink-soft">(machine translation)</span>
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setTrStart(trMachine ?? "");
+                setTrManual(true);
+              }}
+              className="text-sm font-semibold text-leaf hover:underline"
+            >
+              {trMachine ? "Edit Turkish" : "Write Turkish yourself"}
+            </button>
+          </div>
+          {trMachine ? (
+            <p className="mt-2 max-h-48 overflow-y-auto whitespace-pre-line text-[15px] text-ink-soft">{trMachine}</p>
+          ) : (
+            <p className="mt-2 text-sm text-ink-soft">Translated automatically from the English when you save.</p>
+          )}
+        </div>
       )}
       <div className="flex flex-wrap items-center gap-4">
         <SaveButton pending={pending} label="Save section" />
@@ -123,6 +163,8 @@ export type DetailsValues = {
   slug: string;
   titleEn: string;
   titleTr: string;
+  /** Machine-translated title, shown as a hint when there is no hand-written one */
+  titleTrMachine?: string;
   summaryEn: string;
   medium: Medium;
   settings: Setting[];
@@ -152,7 +194,12 @@ export function DetailsForm({ v }: { v: DetailsValues }) {
       <input type="hidden" name="blueprintId" value={v.id} />
       <input type="hidden" name="slug" value={v.slug} />
       <Text label="Title (English)" name="title_en" defaultValue={v.titleEn} />
-      <Text label="Title (Türkçe, optional)" name="title_tr" defaultValue={v.titleTr} />
+      <Text
+        label="Title (Türkçe, optional)"
+        name="title_tr"
+        defaultValue={v.titleTr}
+        placeholder={v.titleTrMachine ? `Machine: ${v.titleTrMachine}` : "Leave empty to translate automatically"}
+      />
       <div className="sm:col-span-2">
         <label htmlFor="summary_en" className="block text-sm font-semibold">
           Summary
@@ -313,5 +360,23 @@ function Text({
       </label>
       <input id={inputId} name={name} className="input mt-1.5" {...rest} />
     </div>
+  );
+}
+
+/** Admin: translate everything that has no Turkish (or English) version yet. */
+export function FillTranslationsButton() {
+  const [state, action, pending] = useActionState<FormState>(() => fillMissingTranslations(), {});
+  return (
+    <form action={action} className="flex flex-wrap items-center gap-4">
+      <button
+        type="submit"
+        disabled={pending}
+        className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-forest ring-1 ring-rule hover:bg-mint disabled:opacity-60"
+      >
+        <Languages className="h-4 w-4" aria-hidden="true" />
+        {pending ? "Translating…" : "Fill missing translations"}
+      </button>
+      <Feedback state={state} dirty={false} />
+    </form>
   );
 }
