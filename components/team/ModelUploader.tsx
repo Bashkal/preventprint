@@ -7,10 +7,12 @@ import type { SectionType } from "@/lib/blueprints";
 import { MODELS_BUCKET, keepsSourceStl, storageName, type SectionModel } from "@/lib/models/shared";
 import { formatBytes, formatSize, inspectGlb, stlToGlb, UNITS, type Converted, type Unit } from "@/lib/models/convert";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { deleteModel, registerModel } from "@/app/team/models/actions";
+import { deleteModel, registerModel } from "@/app/[lang]/team/models/actions";
 import { ModelViewer } from "../ModelViewer";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 type Props = {
+  lang: Locale;
   blueprintId: string;
   slug: string;
   sectionType: SectionType;
@@ -18,7 +20,9 @@ type Props = {
   canEdit: boolean;
 };
 
-export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit }: Props) {
+export function ModelUploader({ lang, blueprintId, slug, sectionType, models, canEdit }: Props) {
+  const t = getDictionary(lang).uploader;
+  const loadingText = getDictionary(lang).models.loading;
   const router = useRouter();
   const keepStl = keepsSourceStl(sectionType);
   // Room models may come as GLB with colours; printed parts need STL
@@ -45,7 +49,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
     const isGlb = /\.glb$/i.test(file.name);
     const run =
       isGlb && keepStl
-        ? Promise.reject(new Error("Printed parts need an STL file, so it can be downloaded for 3D printing."))
+        ? Promise.reject(new Error(t.errors.printNeedsStl))
         : isGlb
           ? inspectGlb(file)
           : stlToGlb(file, unit);
@@ -61,7 +65,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [file, unit, keepStl]);
+  }, [file, unit, keepStl, t]);
 
   function reset() {
     setFile(null);
@@ -74,7 +78,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
   async function upload() {
     if (!file || !converted) return;
     if (!title.trim()) {
-      setError("Give the model a name.");
+      setError(t.errors.name);
       return;
     }
     setBusy("uploading");
@@ -105,20 +109,21 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
         displayBytes: converted.glb.size,
         sourcePath: stlPath,
         sourceBytes: stlPath ? file.size : null,
+        lang,
       });
       if (!result.ok) throw new Error(result.error);
       reset();
-      setNotice("Model added. It is now on the public page.");
+      setNotice(t.added);
       router.refresh();
     } catch (e) {
       if (uploaded.length) await supabase.storage.from(MODELS_BUCKET).remove(uploaded);
-      const msg = (e as Error).message ?? "Upload failed.";
+      const msg = (e as Error).message ?? "";
       setError(
         /row-level security|unauthorized|403/i.test(msg)
-          ? "You can only add models to your own sections."
+          ? t.errors.notYours
           : /exceeded|too large|413/i.test(msg)
-            ? "The file is too large for storage (50 MB limit)."
-            : `Upload failed: ${msg}`,
+            ? t.errors.tooBig
+            : t.errors.failed(msg),
       );
     } finally {
       setBusy("");
@@ -129,40 +134,33 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
     <div className="mt-6 border-t border-rule pt-6">
       <h3 className="flex items-center gap-2 font-semibold">
         <Box className="h-5 w-5 text-leaf" aria-hidden="true" />
-        3D models
+        {t.title}
       </h3>
       <p className="mt-1 max-w-[65ch] text-sm text-ink-soft">
         {keepStl
-          ? "Shown in 3D on the public page; the original STL can be downloaded for printing."
-          : "Shown in 3D on the public page so readers see how it sits in the room. Not downloadable."}
+          ? t.mechNote
+          : t.roomNote}
       </p>
 
       {models.length > 0 && (
         <ul className="mt-4 space-y-3">
           {models.map((m) => (
-            <ModelRow key={m.id} model={m} slug={slug} canEdit={canEdit} onRemoved={() => router.refresh()} />
+            <ModelRow key={m.id} lang={lang} model={m} slug={slug} canEdit={canEdit} onRemoved={() => router.refresh()} />
           ))}
         </ul>
       )}
-      {models.length === 0 && !canEdit && <p className="mt-3 text-sm text-ink-soft">No models yet.</p>}
+      {models.length === 0 && !canEdit && <p className="mt-3 text-sm text-ink-soft">{t.none}</p>}
 
       {canEdit && (
         <div className="mt-5 rounded-xl border border-dashed border-rule bg-bg p-5">
-          <p className="font-semibold">Add a model</p>
+          <p className="font-semibold">{t.add}</p>
           <p className="mt-1 text-sm text-ink-soft">
-            {acceptsGlb ? (
-              <>
-                For colours and textures, export from SketchUp: File &gt; Export &gt; 3D Model &gt; GLTF Binary File
-                (*.glb). STL also works, but it is shown in one plain colour.
-              </>
-            ) : (
-              <>In SketchUp: File &gt; Export &gt; 3D Model &gt; STL. It is converted for the web in your browser.</>
-            )}
+            {acceptsGlb ? t.glbHelp : t.stlHelp}
           </p>
           <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_11rem]">
             <div>
               <label htmlFor={`${sectionType}-stl`} className="block text-sm font-semibold">
-                {acceptsGlb ? "GLB or STL file" : "STL file"}
+                {acceptsGlb ? t.fileGlb : t.fileStl}
               </label>
               <input
                 ref={inputRef}
@@ -180,7 +178,7 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
             </div>
             <div className={isGlb ? "hidden" : ""}>
               <label htmlFor={`${sectionType}-unit`} className="block text-sm font-semibold">
-                Units in the file
+                {t.units}
               </label>
               <select
                 id={`${sectionType}-unit`}
@@ -190,48 +188,50 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
               >
                 {UNITS.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {u.label}
+                    {t.unitNames[u.id]}
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {busy === "converting" && <p className="mt-4 text-sm text-ink-soft">{isGlb ? "Opening…" : "Converting…"}</p>}
+          {busy === "converting" && <p className="mt-4 text-sm text-ink-soft">{isGlb ? t.opening : t.converting}</p>}
 
           {converted && (
             <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_16rem]">
-              <ModelViewer src={converted.url} alt={title || "Model preview"} className="h-72" />
+              <ModelViewer src={converted.url} alt={title || t.preview} className="h-72" loadingText={loadingText} />
               <div className="space-y-3 text-sm">
                 <div>
-                  <p className="font-semibold">Check the size</p>
-                  <p className="mt-0.5 text-ink-soft">{formatSize(converted.size)}</p>
+                  <p className="font-semibold">{t.checkSize}</p>
+                  <p className="mt-0.5 text-ink-soft">{formatSize(converted.size, t.sizeOrder)}</p>
                   {Math.max(converted.size.x, converted.size.y, converted.size.z) > 50 ||
                   Math.max(converted.size.x, converted.size.y, converted.size.z) < 0.005 ? (
                     <p className="mt-1 font-medium text-[#b4432f]">
-                      This looks {Math.max(converted.size.x, converted.size.y, converted.size.z) > 50 ? "very large" : "very small"}.
-                      Are the units right?
+                      {Math.max(converted.size.x, converted.size.y, converted.size.z) > 50 ? t.veryLarge : t.verySmall}
                     </p>
                   ) : (
                     <p className="mt-1 text-ink-soft">
-                      {isGlb ? "Wrong size? Check the model units in SketchUp." : "Wrong size? Change the units above."}
+                      {isGlb ? t.wrongGlb : t.wrongStl}
                     </p>
                   )}
                 </div>
                 <p className="text-ink-soft">
-                  {converted.triangles.toLocaleString("en-US")} triangles · web file {formatBytes(converted.glb.size)}
-                  {keepStl && file ? ` · STL ${formatBytes(file.size)}` : ""}
+                  {t.stats(
+                    converted.triangles.toLocaleString(lang === "tr" ? "tr-TR" : "en-US"),
+                    formatBytes(converted.glb.size),
+                    keepStl && file ? formatBytes(file.size) : undefined,
+                  )}
                 </p>
                 <div>
                   <label htmlFor={`${sectionType}-title`} className="block font-semibold">
-                    Name
+                    {t.name}
                   </label>
                   <input
                     id={`${sectionType}-title`}
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     maxLength={120}
-                    placeholder="e.g. Sensor enclosure, lid"
+                    placeholder={t.namePlaceholder}
                     className="input mt-1.5"
                   />
                 </div>
@@ -243,10 +243,10 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
                     className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 font-semibold text-white hover:bg-forest-2 disabled:opacity-60"
                   >
                     <Upload className="h-4 w-4" aria-hidden="true" />
-                    {busy === "uploading" ? "Uploading…" : "Upload model"}
+                    {busy === "uploading" ? t.uploading : t.upload}
                   </button>
                   <button type="button" onClick={reset} className="rounded-full px-4 py-2.5 font-semibold text-ink-soft hover:bg-mint">
-                    Cancel
+                    {t.cancel}
                   </button>
                 </div>
               </div>
@@ -270,11 +270,13 @@ export function ModelUploader({ blueprintId, slug, sectionType, models, canEdit 
 }
 
 function ModelRow({
+  lang,
   model,
   slug,
   canEdit,
   onRemoved,
 }: {
+  lang: Locale;
   model: SectionModel;
   slug: string;
   canEdit: boolean;
@@ -284,10 +286,11 @@ function ModelRow({
   const [confirming, setConfirming] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState("");
+  const t = getDictionary(lang).uploader;
 
   async function remove() {
     setRemoving(true);
-    const r = await deleteModel(model.id, slug);
+    const r = await deleteModel(model.id, slug, lang);
     setRemoving(false);
     if (r.ok) onRemoved();
     else setError(r.error);
@@ -299,14 +302,14 @@ function ModelRow({
         <div>
           <p className="font-semibold">{model.title}</p>
           <p className="text-sm text-ink-soft">
-            {model.glbBytes ? `Web ${formatBytes(model.glbBytes)}` : ""}
+            {model.glbBytes ? t.webSize(formatBytes(model.glbBytes)) : ""}
             {model.stlBytes ? ` · STL ${formatBytes(model.stlBytes)}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-1">
           <button type="button" onClick={() => setShow((s) => !s)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-forest hover:bg-mint">
             {show ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-            {show ? "Hide" : "View"}
+            {show ? t.hide : t.view}
           </button>
           {model.stlUrl && (
             <a href={model.stlUrl} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-forest hover:bg-mint">
@@ -318,22 +321,22 @@ function ModelRow({
             (confirming ? (
               <>
                 <button type="button" onClick={remove} disabled={removing} className="rounded-full bg-[#b4432f] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60">
-                  {removing ? "Removing…" : "Remove for good"}
+                  {removing ? t.removing : t.removeForGood}
                 </button>
                 <button type="button" onClick={() => setConfirming(false)} className="rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-mint">
-                  Keep
+                  {t.keep}
                 </button>
               </>
             ) : (
               <button type="button" onClick={() => setConfirming(true)} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-ink-soft hover:bg-mint hover:text-[#b4432f]">
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Remove
+                {t.remove}
               </button>
             ))}
         </div>
       </div>
       {error && <p className="mt-2 text-sm font-medium text-[#b4432f]">{error}</p>}
-      {show && <ModelViewer src={model.glbUrl} alt={model.title} className="mt-3 h-72" />}
+      {show && <ModelViewer src={model.glbUrl} alt={model.title} className="mt-3 h-72" loadingText={getDictionary(lang).models.loading} />}
     </li>
   );
 }

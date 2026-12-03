@@ -2,6 +2,7 @@
 // Data access (Supabase) lives in lib/data.ts, which is server-only.
 
 import type { SectionModel } from "./models/shared";
+import { formatNumber, getDictionary, type Locale } from "./i18n";
 
 export type Medium = "air" | "water" | "soil" | "chemicals";
 export type Setting = "school" | "home" | "workshop" | "outdoors";
@@ -52,22 +53,29 @@ export type Blueprint = {
   highlights: string[];
   /** Section text as plain paragraphs; missing sections are still being written. Empty on list pages. */
   sections: Partial<Record<SectionType, string[]>>;
+  /** Per section: shown text is a machine translation, or the original language because no translation exists. */
+  sectionLang?: Partial<Record<SectionType, { machine: boolean; fallback: boolean }>>;
   /** How many of the six sections are written (counted in the database). */
   sectionsDone: number;
   /** 3D models for Mechanical design and Spatial placement (detail page only). */
   models?: SectionModel[];
 };
 
-export function mediumName(id: Medium) {
-  return MEDIA.find((m) => m.id === id)?.name ?? id;
+export function mediumName(id: Medium, lang: Locale = "en") {
+  return getDictionary(lang).media[id]?.name ?? id;
 }
 
-export function settingName(id: Setting) {
-  return SETTINGS.find((s) => s.id === id)?.name ?? id;
+export function settingName(id: Setting, lang: Locale = "en") {
+  return getDictionary(lang).settings[id] ?? id;
 }
 
-export function formatCost(cost: number | null) {
-  return cost === null ? "Not yet costed" : `≈ ${cost.toLocaleString("en-US")} TL`;
+export function sectionTitle(type: SectionType, lang: Locale = "en") {
+  return getDictionary(lang).sections[type]?.title ?? type;
+}
+
+export function formatCost(cost: number | null, lang: Locale = "en") {
+  const t = getDictionary(lang);
+  return cost === null ? t.common.notCosted : t.common.cost(formatNumber(cost, lang));
 }
 
 export function completeSections(b: Blueprint) {

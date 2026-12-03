@@ -3,64 +3,69 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signIn, signUp, type AuthState } from "@/app/auth/actions";
+import { getDictionary, href, type Locale } from "@/lib/i18n";
 
-export function LoginForm({ next, linkError }: { next?: string; linkError?: boolean }) {
+export function LoginForm({ lang, next, linkError }: { lang: Locale; next?: string; linkError?: boolean }) {
+  const t = getDictionary(lang).auth;
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {
-    error: linkError ? "That link has expired or was already used. Sign in with your password." : undefined,
+    error: linkError ? t.errors.linkExpired : undefined,
   });
   return (
     <form action={action} className="card space-y-5 p-6 sm:p-8">
-      <input type="hidden" name="next" value={next ?? "/team"} />
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="next" value={next ?? href(lang, "/team")} />
       {state.error && <Alert>{state.error}</Alert>}
-      <Input label="Email" name="email" type="email" autoComplete="email" defaultValue={state.email} />
-      <Input label="Password" name="password" type="password" autoComplete="current-password" />
+      <Input label={t.email} name="email" type="email" autoComplete="email" defaultValue={state.email} />
+      <Input label={t.password} name="password" type="password" autoComplete="current-password" />
       <button
         type="submit"
         disabled={pending}
         className="w-full rounded-full bg-forest px-6 py-3 font-semibold text-white hover:bg-forest-2 disabled:opacity-60"
       >
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? t.signingIn : t.signIn}
       </button>
       <p className="text-center text-sm text-ink-soft">
-        New to the team?{" "}
-        <Link href="/register" className="font-semibold text-leaf hover:underline">
-          Create an account
+        {t.newHere}{" "}
+        <Link href={href(lang, "/register")} className="font-semibold text-leaf hover:underline">
+          {t.createLink}
         </Link>
       </p>
     </form>
   );
 }
 
-export function RegisterForm() {
+export function RegisterForm({ lang }: { lang: Locale }) {
+  const t = getDictionary(lang).auth;
   const [state, action, pending] = useActionState<AuthState, FormData>(signUp, {});
   if (state.info) {
     return (
       <div className="card p-6 sm:p-8" role="status">
-        <h2 className="text-xl font-bold">Check your email</h2>
+        <h2 className="text-xl font-bold">{t.checkEmail}</h2>
         <p className="mt-2 text-ink-soft">{state.info}</p>
-        <Link href="/login" className="mt-5 inline-block font-semibold text-leaf hover:underline">
-          Go to sign in
+        <Link href={href(lang, "/login")} className="mt-5 inline-block font-semibold text-leaf hover:underline">
+          {t.goSignIn}
         </Link>
       </div>
     );
   }
   return (
     <form action={action} className="card space-y-5 p-6 sm:p-8">
+      <input type="hidden" name="lang" value={lang} />
       {state.error && <Alert>{state.error}</Alert>}
-      <Input label="Your name" name="name" autoComplete="name" defaultValue={state.name} hint="Shown to the team next to the sections you write." />
-      <Input label="Email" name="email" type="email" autoComplete="email" defaultValue={state.email} />
-      <Input label="Password" name="password" type="password" autoComplete="new-password" hint="At least 8 characters." />
+      <Input label={t.name} name="name" autoComplete="name" defaultValue={state.name} hint={t.nameHint} />
+      <Input label={t.email} name="email" type="email" autoComplete="email" defaultValue={state.email} />
+      <Input label={t.password} name="password" type="password" autoComplete="new-password" hint={t.passwordHint} />
       <button
         type="submit"
         disabled={pending}
         className="w-full rounded-full bg-forest px-6 py-3 font-semibold text-white hover:bg-forest-2 disabled:opacity-60"
       >
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? t.creating : t.create}
       </button>
       <p className="text-center text-sm text-ink-soft">
-        Already have an account?{" "}
-        <Link href="/login" className="font-semibold text-leaf hover:underline">
-          Sign in
+        {t.haveAccount}{" "}
+        <Link href={href(lang, "/login")} className="font-semibold text-leaf hover:underline">
+          {t.signInLink}
         </Link>
       </p>
     </form>

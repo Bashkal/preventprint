@@ -3,15 +3,13 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MEDIA, SETTINGS, type Blueprint, type Medium, type Setting } from "@/lib/blueprints";
 import { BlueprintCard } from "./BlueprintRow";
+import { formatNumber, getDictionary, href, type Locale } from "@/lib/i18n";
 
-const BUDGETS = [
-  { value: "", label: "Any budget" },
-  { value: "500", label: "Up to 500 TL" },
-  { value: "1000", label: "Up to 1,000 TL" },
-  { value: "2000", label: "Up to 2,000 TL" },
-];
+const BUDGETS = ["500", "1000", "2000"];
 
-export function BlueprintFilters({ blueprints }: { blueprints: Blueprint[] }) {
+export function BlueprintFilters({ blueprints, lang }: { blueprints: Blueprint[]; lang: Locale }) {
+  const dict = getDictionary(lang);
+  const t = dict.list;
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -40,26 +38,27 @@ export function BlueprintFilters({ blueprints }: { blueprints: Blueprint[] }) {
   return (
     <>
       <form className="card grid gap-4 p-5 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
-        <Select label="Medium" value={medium} onChange={(v) => update("medium", v)}>
-          <option value="">All media</option>
+        <Select label={t.medium} value={medium} onChange={(v) => update("medium", v)}>
+          <option value="">{t.allMedia}</option>
           {MEDIA.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.name}
+              {dict.media[m.id].name}
             </option>
           ))}
         </Select>
-        <Select label="Setting" value={setting} onChange={(v) => update("setting", v)}>
-          <option value="">All settings</option>
+        <Select label={t.setting} value={setting} onChange={(v) => update("setting", v)}>
+          <option value="">{t.allSettings}</option>
           {SETTINGS.map((s) => (
             <option key={s.id} value={s.id}>
-              {s.name}
+              {dict.settings[s.id]}
             </option>
           ))}
         </Select>
-        <Select label="Budget" value={budget} onChange={(v) => update("budget", v)}>
+        <Select label={t.budget} value={budget} onChange={(v) => update("budget", v)}>
+          <option value="">{t.anyBudget}</option>
           {BUDGETS.map((b) => (
-            <option key={b.value} value={b.value}>
-              {b.label}
+            <option key={b} value={b}>
+              {t.upTo(formatNumber(Number(b), lang))}
             </option>
           ))}
         </Select>
@@ -67,11 +66,11 @@ export function BlueprintFilters({ blueprints }: { blueprints: Blueprint[] }) {
 
       <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2 text-sm text-ink-soft">
         <p aria-live="polite">
-          {results.length === 1 ? "1 blueprint" : `${results.length} blueprints`}
+          {dict.common.blueprints(results.length)}
         </p>
         {active && (
           <button type="button" className="text-leaf underline" onClick={() => router.replace(pathname, { scroll: false })}>
-            Clear filters
+            {t.clear}
           </button>
         )}
       </div>
@@ -79,18 +78,19 @@ export function BlueprintFilters({ blueprints }: { blueprints: Blueprint[] }) {
       {results.length > 0 ? (
         <ul className="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {results.map((b) => (
-            <BlueprintCard key={b.slug} b={b} />
+            <BlueprintCard key={b.slug} b={b} lang={lang} />
           ))}
         </ul>
       ) : (
         <div className="mt-4 rounded-2xl border border-dashed border-rule bg-card p-8">
-          <p className="font-semibold">No blueprints match these filters yet.</p>
+          <p className="font-semibold">{t.emptyTitle}</p>
           <p className="mt-1 text-ink-soft">
-            Try another medium or budget, or{" "}
-            <a href="/contribute" className="text-leaf underline">
-              share a blueprint
-            </a>{" "}
-            that fills this gap. Blueprints without a cost are hidden when a budget is set.
+            {t.emptyBefore}{" "}
+            <a href={href(lang, "/contribute")} className="text-leaf underline">
+              {t.emptyLink}
+            </a>
+            {t.emptyAfter.startsWith(".") ? "" : " "}
+            {t.emptyAfter}
           </p>
         </div>
       )}

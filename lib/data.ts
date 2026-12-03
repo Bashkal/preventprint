@@ -5,71 +5,71 @@ import { createPublicClient } from "./supabase/public";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import type { Blueprint, Medium, SectionType, Setting, Status } from "./blueprints";
 import { toSectionModel, type SectionModelRow } from "./models/shared";
+import { formatDate, getDictionary, type Locale } from "./i18n";
 
-const LANG = "en"; // the site is English-first; Turkish comes with next-intl
-
-type LocalizedText = Record<string, string | undefined>;
-type LocalizedList = Record<string, string[] | undefined>;
+type Localized<T> = Record<string, T | undefined> & { _mt?: string[] };
 
 type BlueprintRow = {
   slug: string;
-  title: LocalizedText;
-  summary: LocalizedText;
+  title: Localized<string>;
+  summary: Localized<string>;
   medium: Medium;
   setting: Setting[];
   cost_try: number | string | null;
   status: Status;
   original_lang: string;
   due: string | null;
-  highlights: LocalizedList;
+  highlights: Localized<string[]>;
   sections_done: number;
 };
 
-type SectionRow = { section_type: SectionType; content: string };
+type SectionRow = { section_type: SectionType; content: string; lang: string; is_manual: boolean };
 
 const BLUEPRINT_COLUMNS =
   "slug, title, summary, medium, setting, cost_try, status, original_lang, due, highlights, sections_done";
 
-function pick<T>(value: Record<string, T | undefined>, fallbackLang: string): T | undefined {
-  return value?.[LANG] ?? value?.[fallbackLang];
+/** The value in the requested language, or the original language when there is no translation yet. */
+function pick<T>(value: Localized<T> | null | undefined, lang: Locale, original: string) {
+  const own = value?.[lang];
+  if (own !== undefined && (!Array.isArray(own) || own.length > 0) && own !== "") {
+    return { value: own as T, fallback: false, machine: Boolean(value?._mt?.includes(lang)) };
+  }
+  return { value: value?.[original] as T | undefined, fallback: lang !== original, machine: false };
 }
 
-function formatDue(due: string | null) {
-  if (!due) return "to be set";
-  return new Date(`${due}T00:00:00Z`).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
-
-function toBlueprint(row: BlueprintRow, sections: SectionRow[] = []): Blueprint {
+function toBlueprint(row: BlueprintRow, lang: Locale, sections: SectionRow[] = []): Blueprint {
+  const original = row.original_lang || "en";
   const bySection: Blueprint["sections"] = {};
+  const sectionLang: NonNullable<Blueprint["sectionLang"]> = {};
   for (const s of sections) {
     const paragraphs = s.content
       .split(/\n\s*\n/)
       .map((p) => p.trim())
       .filter(Boolean);
-    if (paragraphs.length > 0) bySection[s.section_type] = paragraphs;
+    if (paragraphs.length > 0) {
+      bySection[s.section_type] = paragraphs;
+      sectionLang[s.section_type] = { machine: s.lang === lang && !s.is_manual, fallback: s.lang !== lang };
+    }
   }
+  const title = pick(row.title, lang, original);
   return {
     slug: row.slug,
-    title: pick(row.title, row.original_lang) ?? row.slug,
-    summary: pick(row.summary, row.original_lang) ?? "",
+    title: title.value ?? row.slug,
+    summary: pick(row.summary, lang, original).value ?? "",
     medium: row.medium,
     setting: row.setting ?? [],
     costTry: row.cost_try === null ? null : Number(row.cost_try),
     status: row.status,
-    due: formatDue(row.due),
-    highlights: pick(row.highlights, row.original_lang) ?? [],
+    due: row.due ? formatDate(row.due, lang) : getDictionary(lang).common.dueUnset,
+    highlights: pick(row.highlights, lang, original).value ?? [],
     sections: bySection,
+    sectionLang,
     sectionsDone: row.sections_done,
   };
 }
 
 /** All blueprints for cards and filters (without section text). */
-export async function getBlueprints(): Promise<Blueprint[]> {
+export async function getBlueprints(lang: Locale): Promise<Blueprint[]> {
   "use cache";
   cacheLife("minutes");
   cacheTag("blueprints");
@@ -81,15 +81,15 @@ export async function getBlueprints(): Promise<Blueprint[]> {
       .order("due", { ascending: true, nullsFirst: false })
       .returns<BlueprintRow[]>();
     if (error) throw error;
-    return (data ?? []).map((row) => toBlueprint(row));
+    return (data ?? []).map((row) => toBlueprint(row, lang));
   } catch (err) {
     console.error("Supabase unavailable, using sample blueprints:", err);
     return SAMPLE_BLUEPRINTS.map((b) => ({ ...b, sections: {} }));
   }
 }
 
-/** One blueprint with the text of its sections. */
-export async function getBlueprint(slug: string): Promise<Blueprint | undefined> {
+/** One blueprint with the text of its sections, in the requested language where available. */
+export async function getBlueprint(slug: string, lang: Locale): Promise<Blueprint | undefined> {
   "use cache";
   cacheLife("minutes");
   cacheTag("blueprints", `blueprint:${slug}`);
@@ -104,18 +104,20 @@ export async function getBlueprint(slug: string): Promise<Blueprint | undefined>
     if (error) throw error;
     if (!row) return undefined;
 
+    const original = row.original_lang || "en";
     const { data: sections, error: sectionsError } = await supabase
       .from("blueprint_sections")
-      .select("section_type, content, lang")
+      .select("section_type, content, lang, is_manual")
       .eq("blueprint_id", row.id)
-      .in("lang", [LANG, row.original_lang])
-      .returns<(SectionRow & { lang: string })[]>();
+      .in("lang", [lang, original])
+      .returns<SectionRow[]>();
     if (sectionsError) throw sectionsError;
 
-    // Prefer the site language, fall back to the original language per section
+    // Prefer the requested language, fall back to the original language per section
     const chosen = new Map<SectionType, SectionRow>();
     for (const s of sections ?? []) {
-      if (s.lang === LANG || !chosen.has(s.section_type)) chosen.set(s.section_type, s);
+      if (!s.content.trim()) continue;
+      if (s.lang === lang || !chosen.has(s.section_type)) chosen.set(s.section_type, s);
     }
 
     // 3D models are optional: if the table is missing or the query fails, the page still renders
@@ -128,10 +130,9 @@ export async function getBlueprint(slug: string): Promise<Blueprint | undefined>
       .returns<SectionModelRow[]>();
     if (modelsError) console.error(`3D models unavailable for "${slug}":`, modelsError.message);
 
-    return { ...toBlueprint(row, [...chosen.values()]), models: (modelRows ?? []).map(toSectionModel) };
+    return { ...toBlueprint(row, lang, [...chosen.values()]), models: (modelRows ?? []).map(toSectionModel) };
   } catch (err) {
     console.error(`Supabase unavailable for "${slug}", using sample data:`, err);
     return SAMPLE_BLUEPRINTS.find((b) => b.slug === slug);
   }
 }
-

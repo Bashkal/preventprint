@@ -4,13 +4,15 @@ import { useId, useRef, useState } from "react";
 import { Box, Download, Smartphone } from "lucide-react";
 import { formatBytes } from "@/lib/models/format";
 import type { SectionModel } from "@/lib/models/shared";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import { ModelViewer } from "./ModelViewer";
 
 /**
  * 3D models inside a blueprint section on the public page.
  * One model: shown directly. Several: one viewer with a tab per model, named after the model.
  */
-export function SectionModels({ models }: { models: SectionModel[] }) {
+export function SectionModels({ models, lang }: { models: SectionModel[]; lang: Locale }) {
+  const t = getDictionary(lang).models;
   const [active, setActive] = useState(0);
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const baseId = useId();
@@ -36,7 +38,7 @@ export function SectionModels({ models }: { models: SectionModel[] }) {
   return (
     <div className="mt-6">
       {multiple && (
-        <div role="tablist" aria-label="3D models" className="mb-3 flex gap-1 overflow-x-auto rounded-xl bg-bg p-1">
+        <div role="tablist" aria-label={t.tabs} className="mb-3 flex gap-1 overflow-x-auto rounded-xl bg-bg p-1">
           {models.map((m, i) => {
             const selected = i === active;
             return (
@@ -70,13 +72,13 @@ export function SectionModels({ models }: { models: SectionModel[] }) {
         role={multiple ? "tabpanel" : undefined}
         aria-labelledby={multiple ? `${baseId}-tab-${active}` : undefined}
       >
-        <ModelViewer src={current.glbUrl} alt={`3D model: ${current.title}`} className="h-80 sm:h-96" />
+        <ModelViewer src={current.glbUrl} alt={t.alt(current.title)} loadingText={t.loading} className="h-80 sm:h-96" />
         <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <span>
             {!multiple && <span className="font-semibold">{current.title}</span>}
             <span className={`${multiple ? "" : "ml-2 "}inline-flex items-center gap-1 text-sm text-ink-soft`}>
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
-              Drag to turn, pinch or scroll to zoom
+              {t.hint}
             </span>
           </span>
           {current.stlUrl && (
@@ -85,7 +87,7 @@ export function SectionModels({ models }: { models: SectionModel[] }) {
               className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-2"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
-              Download {multiple ? `“${current.title}”` : "STL"} for printing
+              {multiple ? t.downloadNamed(current.title) : t.download}
               {current.stlBytes ? ` (${formatBytes(current.stlBytes)})` : ""}
             </a>
           )}

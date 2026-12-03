@@ -6,7 +6,17 @@ import { useEffect, useState } from "react";
  * 3D viewer for a GLB file: drag to rotate, scroll or pinch to zoom, "View in your space" on phones.
  * Uses Google's <model-viewer> web component, loaded only in the browser.
  */
-export function ModelViewer({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+export function ModelViewer({
+  src,
+  alt,
+  className = "",
+  loadingText = "Loading 3D model…",
+}: {
+  src: string;
+  alt: string;
+  className?: string;
+  loadingText?: string;
+}) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -33,7 +43,7 @@ export function ModelViewer({ src, alt, className = "" }: { src: string; alt: st
           style={{ width: "100%", height: "100%", background: "transparent" }}
         />
       ) : (
-        <div className="grid h-full place-items-center text-sm text-ink-soft">Loading 3D model…</div>
+        <div className="grid h-full place-items-center text-sm text-ink-soft">{loadingText}</div>
       )}
     </div>
   );

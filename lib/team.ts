@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { SectionType } from "./blueprints";
 import { createServerSupabase } from "./supabase/server";
+import { href, type Locale } from "./i18n";
 
 export type TeamMember = {
   user_id: string;
@@ -19,10 +20,10 @@ export type Viewer = {
   member: TeamMember | null;
 };
 
-/** The signed-in person, or a redirect to the sign-in page. */
-export async function requireViewer(next = "/team"): Promise<Viewer> {
+/** The signed-in person, or a redirect to the sign-in page (path is inside /team, without the language). */
+export async function requireViewer(lang: Locale = "en", path = "/team"): Promise<Viewer> {
   const viewer = await getViewer();
-  if (!viewer) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!viewer) redirect(`${href(lang, "/login")}?next=${encodeURIComponent(href(lang, path))}`);
   return viewer;
 }
 
