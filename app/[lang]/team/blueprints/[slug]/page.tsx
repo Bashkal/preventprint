@@ -9,7 +9,8 @@ import { SECTION_ICONS } from "@/components/icons";
 import { DetailsForm, SectionEditor } from "@/components/team/TeamForms";
 import { DeleteBlueprint } from "@/components/team/DangerButtons";
 import { ModelUploader } from "@/components/team/ModelUploader";
-import { MODEL_SECTIONS, toSectionModel, type SectionModelRow } from "@/lib/models/shared";
+import { APP_SECTION, MODEL_SECTIONS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type AppFile, type SectionModelRow } from "@/lib/models/shared";
+import { AppFilesUploader } from "@/components/team/AppFilesUploader";
 import { formatDateTime, getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
 
 // The slug is only known at request time, so even the language is read inside Suspense
@@ -80,13 +81,14 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
     supabase.from("team_members").select("user_id, display_name, is_admin, sections").returns<TeamMember[]>(),
     supabase
       .from("section_assets")
-      .select("id, section_type, title, display_path, source_path, display_bytes, source_bytes")
+      .select("*")
       .eq("blueprint_id", b.id)
       .order("sort_order")
       .order("created_at")
       .returns<SectionModelRow[]>(),
   ]);
-  const models = (modelRows ?? []).map(toSectionModel);
+  const models = (modelRows ?? []).filter(isModelRow).map(toSectionModel);
+  const appFiles = sortAppFiles((modelRows ?? []).map(toAppFile).filter((f): f is AppFile => f !== null));
 
   const text = (t: SectionType, lang: string) => rows?.find((r) => r.section_type === t && r.lang === lang);
   const ownersOf = (t: SectionType) =>
@@ -192,6 +194,10 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
                 <div className="mt-4 max-w-[68ch] space-y-3 whitespace-pre-line rounded-xl bg-bg p-5 text-[15px]">{en.content}</div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-rule p-5 text-ink-soft">{t.notWritten}</p>
+              )}
+
+              {s.type === APP_SECTION && (
+                <AppFilesUploader lang={lang} blueprintId={b.id} slug={b.slug} files={appFiles} canEdit={editable} />
               )}
 
               {MODEL_SECTIONS.includes(s.type) && (

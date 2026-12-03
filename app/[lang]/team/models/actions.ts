@@ -2,7 +2,16 @@
 
 import { updateTag } from "next/cache";
 import type { SectionType } from "@/lib/blueprints";
-import { MODEL_SECTIONS, MODELS_BUCKET, keepsSourceStl } from "@/lib/models/shared";
+import {
+  APP_FILE_TYPES,
+  APP_LIMITS,
+  APP_SECTION,
+  MODEL_SECTIONS,
+  MODELS_BUCKET,
+  extOf,
+  keepsSourceStl,
+  parseWokwi,
+} from "@/lib/models/shared";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
 import { getDictionary, hasLocale, type Locale } from "@/lib/i18n";
@@ -76,5 +85,74 @@ export async function deleteModel(id: string, slug: string, lang: Locale = "en")
   await supabase.storage.from(MODELS_BUCKET).remove([row.display_path, row.source_path].filter(Boolean) as string[]);
   updateTag("blueprints");
   updateTag(`blueprint:${slug}`);
+  return { ok: true };
+}
+
+const appPath = /^[0-9a-f-]{36}\/application_code\/[a-z0-9-]+\.(png|jpg|jpeg|webp|ino|cpp|c|h|py|txt|json)$/;
+
+/** Records an image or code file of the Application and code section after the browser uploaded it. */
+export async function registerAppFile(input: {
+  blueprintId: string;
+  slug: string;
+  title: string;
+  path: string;
+  bytes: number;
+  fileLang: "en" | "tr" | null;
+  lang?: Locale;
+}): Promise<ModelResult> {
+  const ui = hasLocale(input.lang ?? "") ? input.lang! : "en";
+  const a = getDictionary(ui).actions;
+  await requireViewer(ui);
+  const title = input.title.trim();
+  const type = APP_FILE_TYPES[extOf(input.path)];
+  if (title.length < 1 || title.length > 120) return { ok: false, error: a.modelName };
+  if (!appPath.test(input.path) || !type || !input.path.startsWith(`${input.blueprintId}/`)) return { ok: false, error: a.badPath };
+  const limit = type.kind === "code" ? APP_LIMITS.codeBytes : APP_LIMITS.imageBytes;
+  if (!(input.bytes > 0 && input.bytes <= limit)) return { ok: false, error: a.badPath };
+  const fileLang = input.fileLang === "en" || input.fileLang === "tr" ? input.fileLang : null;
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.from("section_assets").insert({
+    blueprint_id: input.blueprintId,
+    section_type: APP_SECTION,
+    kind: type.kind,
+    lang: fileLang,
+    title,
+    display_path: input.path,
+    display_bytes: input.bytes,
+  });
+  if (error) {
+    await supabase.storage.from(MODELS_BUCKET).remove([input.path]);
+    return { ok: false, error: /row-level security/i.test(error.message) ? getDictionary(ui).uploader.errors.notYours : error.message };
+  }
+  updateTag("blueprints");
+  updateTag(`blueprint:${input.slug}`);
+  return { ok: true };
+}
+
+/** Adds a Wokwi simulation (link or embed code) to the Application and code section. */
+export async function addWokwi(input: { blueprintId: string; slug: string; title: string; text: string; lang?: Locale }): Promise<ModelResult> {
+  const ui = hasLocale(input.lang ?? "") ? input.lang! : "en";
+  const d = getDictionary(ui);
+  await requireViewer(ui);
+  const title = input.title.trim();
+  if (title.length < 1 || title.length > 120) return { ok: false, error: d.actions.modelName };
+  const parsed = parseWokwi(input.text);
+  if (!parsed) return { ok: false, error: d.appFiles.wokwiBad };
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.from("section_assets").insert({
+    blueprint_id: input.blueprintId,
+    section_type: APP_SECTION,
+    kind: "wokwi",
+    title,
+    url: parsed.url,
+    embed: parsed.embed,
+  });
+  if (error) {
+    return { ok: false, error: /row-level security/i.test(error.message) ? d.uploader.errors.notYours : error.message };
+  }
+  updateTag("blueprints");
+  updateTag(`blueprint:${input.slug}`);
   return { ok: true };
 }

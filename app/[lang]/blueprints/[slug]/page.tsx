@@ -16,6 +16,7 @@ import { DeviceIllustration } from "@/components/DeviceIllustration";
 import { CtaBand } from "@/components/CtaBand";
 import { MEDIUM_ICONS, SECTION_ICONS } from "@/components/icons";
 import { SectionModels } from "@/components/SectionModels";
+import { SectionFiles } from "@/components/SectionFiles";
 
 export async function generateStaticParams() {
   const blueprints = await getBlueprints("en");
@@ -175,7 +176,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
                     <CircleDashed className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>
                       {t.blueprint.beingWritten(s.owner, b.due)}
-                      {s.type === "application_code" && b.medium === "air" && t.blueprint.wokwiSoon}
+                      {s.type === "application_code" && b.medium === "air" && !(b.files ?? []).length && t.blueprint.wokwiSoon}
                       {s.type === "mechanical_design" &&
                         !(b.models ?? []).some((m) => m.sectionType === "mechanical_design") &&
                         t.blueprint.cadSoon}
@@ -183,6 +184,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
                   </p>
                 )}
                 <SectionModels lang={lang} models={(b.models ?? []).filter((m) => m.sectionType === s.type)} />
+                {s.type === "application_code" && <SectionFiles lang={lang} files={b.files ?? []} />}
               </section>
             );
           })}

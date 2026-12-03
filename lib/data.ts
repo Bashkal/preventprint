@@ -4,7 +4,8 @@ import { cacheLife, cacheTag } from "next/cache";
 import { createPublicClient } from "./supabase/public";
 import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import type { Blueprint, Medium, SectionType, Setting, Status } from "./blueprints";
-import { toSectionModel, type SectionModelRow } from "./models/shared";
+import { APP_LIMITS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type AppFile, type SectionModelRow } from "./models/shared";
+import { highlightLines } from "./highlight";
 import { formatDate, getDictionary, type Locale } from "./i18n";
 
 type Localized<T> = Record<string, T | undefined> & { _mt?: string[] };
@@ -121,18 +122,42 @@ export async function getBlueprint(slug: string, lang: Locale): Promise<Blueprin
     }
 
     // 3D models are optional: if the table is missing or the query fails, the page still renders
+    // ("*" so this still works before the 3 Dec migration adds kind/lang/url)
     const { data: modelRows, error: modelsError } = await supabase
       .from("section_assets")
-      .select("id, section_type, title, display_path, source_path, display_bytes, source_bytes")
+      .select("*")
       .eq("blueprint_id", row.id)
       .order("sort_order")
       .order("created_at")
       .returns<SectionModelRow[]>();
     if (modelsError) console.error(`3D models unavailable for "${slug}":`, modelsError.message);
 
-    return { ...toBlueprint(row, lang, [...chosen.values()]), models: (modelRows ?? []).map(toSectionModel) };
+    const rows = modelRows ?? [];
+    const files = await loadAppFiles(rows, lang);
+    return { ...toBlueprint(row, lang, [...chosen.values()]), models: rows.filter(isModelRow).map(toSectionModel), files };
   } catch (err) {
     console.error(`Supabase unavailable for "${slug}", using sample data:`, err);
     return SAMPLE_BLUEPRINTS.find((b) => b.slug === slug);
   }
+}
+
+/** Application and code files for one language page; code files come with their text, coloured per line. */
+async function loadAppFiles(rows: SectionModelRow[], lang: Locale): Promise<AppFile[]> {
+  const files = sortAppFiles(
+    rows.map(toAppFile).filter((f): f is AppFile => f !== null && (f.lang === null || f.lang === lang)),
+  );
+  return Promise.all(
+    files.map(async (f) => {
+      if (f.kind !== "code") return f;
+      try {
+        const res = await fetch(f.url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = (await res.text()).slice(0, APP_LIMITS.codeBytes);
+        return { ...f, code: text, lines: highlightLines(text, f.language) };
+      } catch (err) {
+        console.error(`Code file unavailable (${f.title}):`, err);
+        return f;
+      }
+    }),
+  );
 }
