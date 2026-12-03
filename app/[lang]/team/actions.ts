@@ -6,6 +6,7 @@ import { MEDIA, SECTIONS, SETTINGS, type SectionType } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
 import { slugify } from "@/lib/slug";
+import { COST_LIMITS } from "@/lib/cost";
 import { MODELS_BUCKET } from "@/lib/models/shared";
 import { otherLang, translateTexts, type Lang } from "@/lib/translate";
 import { getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
@@ -407,4 +408,45 @@ export async function declineAccount(fd: FormData) {
   if (member) return; // members are removed with "Remove from team" first
   await supabase.from("profiles").delete().eq("user_id", userId);
   redirect(href(ui, "/team/members"));
+}
+
+/** Saves the parts table of the Cost and adoption section (replaces all rows). The total goes to cost_try by trigger. */
+export async function saveCostItems(input: {
+  lang: Locale;
+  blueprintId: string;
+  slug: string;
+  items: { qty: number; name: string; unitPrice: number }[];
+}): Promise<FormState> {
+  const ui = hasLocale(input.lang) ? input.lang : "en";
+  const a = getDictionary(ui).actions;
+  await requireViewer(ui);
+  const items = Array.isArray(input.items) ? input.items : [];
+  if (items.length > COST_LIMITS.rows) return { error: a.costTooMany(COST_LIMITS.rows) };
+  for (const [i, it] of items.entries()) {
+    const name = String(it?.name ?? "").trim();
+    if (!name || name.length > COST_LIMITS.name) return { error: a.costRow(i + 1, a.costName) };
+    if (!(Number.isFinite(it.qty) && it.qty > 0 && it.qty <= COST_LIMITS.qty)) return { error: a.costRow(i + 1, a.costQty) };
+    if (!(Number.isFinite(it.unitPrice) && it.unitPrice >= 0 && it.unitPrice <= COST_LIMITS.price))
+      return { error: a.costRow(i + 1, a.costPrice) };
+  }
+
+  const supabase = await createServerSupabase();
+  const del = await supabase.from("cost_items").delete().eq("blueprint_id", input.blueprintId);
+  if (del.error) {
+    return { error: /row-level security/i.test(del.error.message) ? a.notYourSection : a.couldNotSave(del.error.message) };
+  }
+  if (items.length) {
+    const { error } = await supabase.from("cost_items").insert(
+      items.map((it, position) => ({
+        blueprint_id: input.blueprintId,
+        position,
+        qty: Math.round(it.qty * 100) / 100,
+        name: String(it.name).trim(),
+        unit_price: Math.round(it.unitPrice * 100) / 100,
+      })),
+    );
+    if (error) return { error: /row-level security/i.test(error.message) ? a.notYourSection : a.couldNotSave(error.message) };
+  }
+  refreshPublic(input.slug);
+  return { ok: true, message: a.saved, at: Date.now() };
 }

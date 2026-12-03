@@ -17,6 +17,7 @@ import { CtaBand } from "@/components/CtaBand";
 import { MEDIUM_ICONS, SECTION_ICONS } from "@/components/icons";
 import { SectionModels } from "@/components/SectionModels";
 import { SectionFiles } from "@/components/SectionFiles";
+import { CostTable } from "@/components/CostTable";
 
 export async function generateStaticParams() {
   const blueprints = await getBlueprints("en");
@@ -185,6 +186,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
                 )}
                 <SectionModels lang={lang} models={(b.models ?? []).filter((m) => m.sectionType === s.type)} />
                 {s.type === "application_code" && <SectionFiles lang={lang} files={b.files ?? []} />}
+                {s.type === "cost_adoption" && <CostTable lang={lang} items={b.costItems ?? []} />}
               </section>
             );
           })}

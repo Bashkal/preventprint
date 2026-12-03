@@ -11,6 +11,7 @@ import { DeleteBlueprint } from "@/components/team/DangerButtons";
 import { ModelUploader } from "@/components/team/ModelUploader";
 import { APP_SECTION, MODEL_SECTIONS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type AppFile, type SectionModelRow } from "@/lib/models/shared";
 import { AppFilesUploader } from "@/components/team/AppFilesUploader";
+import { CostTableEditor } from "@/components/team/CostTableEditor";
 import { formatDateTime, getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
 
 // The slug is only known at request time, so even the language is read inside Suspense
@@ -72,7 +73,7 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
     .maybeSingle<Row>();
   if (!b) notFound();
 
-  const [{ data: rows }, { data: team }, { data: modelRows }] = await Promise.all([
+  const [{ data: rows }, { data: team }, { data: modelRows }, { data: costRows }] = await Promise.all([
     supabase
       .from("blueprint_sections")
       .select("section_type, lang, content, is_manual, updated_at")
@@ -86,7 +87,14 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
       .order("sort_order")
       .order("created_at")
       .returns<SectionModelRow[]>(),
+    supabase
+      .from("cost_items")
+      .select("qty, name, unit_price")
+      .eq("blueprint_id", b.id)
+      .order("position")
+      .returns<{ qty: number | string; name: string; unit_price: number | string }[]>(),
   ]);
+  const costItems = (costRows ?? []).map((r) => ({ qty: Number(r.qty), name: r.name, unitPrice: Number(r.unit_price) }));
   const models = (modelRows ?? []).filter(isModelRow).map(toSectionModel);
   const appFiles = sortAppFiles((modelRows ?? []).map(toAppFile).filter((f): f is AppFile => f !== null));
 
@@ -194,6 +202,10 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
                 <div className="mt-4 max-w-[68ch] space-y-3 whitespace-pre-line rounded-xl bg-bg p-5 text-[15px]">{en.content}</div>
               ) : (
                 <p className="mt-4 rounded-xl border border-dashed border-rule p-5 text-ink-soft">{t.notWritten}</p>
+              )}
+
+              {s.type === "cost_adoption" && (
+                <CostTableEditor lang={lang} blueprintId={b.id} slug={b.slug} items={costItems} canEdit={editable} />
               )}
 
               {s.type === APP_SECTION && (

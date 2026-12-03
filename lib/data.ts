@@ -6,6 +6,7 @@ import { SAMPLE_BLUEPRINTS } from "./sample-blueprints";
 import type { Blueprint, Medium, SectionType, Setting, Status } from "./blueprints";
 import { APP_LIMITS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type AppFile, type SectionModelRow } from "./models/shared";
 import { highlightLines } from "./highlight";
+import type { CostItem } from "./cost";
 import { formatDate, getDictionary, type Locale } from "./i18n";
 
 type Localized<T> = Record<string, T | undefined> & { _mt?: string[] };
@@ -133,8 +134,13 @@ export async function getBlueprint(slug: string, lang: Locale): Promise<Blueprin
     if (modelsError) console.error(`3D models unavailable for "${slug}":`, modelsError.message);
 
     const rows = modelRows ?? [];
-    const files = await loadAppFiles(rows, lang);
-    return { ...toBlueprint(row, lang, [...chosen.values()]), models: rows.filter(isModelRow).map(toSectionModel), files };
+    const [files, costItems] = await Promise.all([loadAppFiles(rows, lang), loadCostItems(row.id)]);
+    return {
+      ...toBlueprint(row, lang, [...chosen.values()]),
+      models: rows.filter(isModelRow).map(toSectionModel),
+      files,
+      costItems,
+    };
   } catch (err) {
     console.error(`Supabase unavailable for "${slug}", using sample data:`, err);
     return SAMPLE_BLUEPRINTS.find((b) => b.slug === slug);
@@ -160,4 +166,19 @@ async function loadAppFiles(rows: SectionModelRow[], lang: Locale): Promise<AppF
       }
     }),
   );
+}
+
+/** Parts table of the Cost and adoption section; optional (empty if the table is missing). */
+async function loadCostItems(blueprintId: string): Promise<CostItem[]> {
+  const { data, error } = await createPublicClient()
+    .from("cost_items")
+    .select("qty, name, unit_price")
+    .eq("blueprint_id", blueprintId)
+    .order("position")
+    .returns<{ qty: number | string; name: string; unit_price: number | string }[]>();
+  if (error) {
+    console.error("Cost table unavailable:", error.message);
+    return [];
+  }
+  return (data ?? []).map((r) => ({ qty: Number(r.qty), name: r.name, unitPrice: Number(r.unit_price) }));
 }

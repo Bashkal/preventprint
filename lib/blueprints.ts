@@ -2,6 +2,7 @@
 // Data access (Supabase) lives in lib/data.ts, which is server-only.
 
 import type { AppFile, SectionModel } from "./models/shared";
+import type { CostItem } from "./cost";
 import { formatNumber, getDictionary, type Locale } from "./i18n";
 
 export type Medium = "air" | "water" | "soil" | "chemicals";
@@ -61,6 +62,8 @@ export type Blueprint = {
   models?: SectionModel[];
   /** Application and code: images, code files (with coloured lines) and a Wokwi simulation */
   files?: AppFile[];
+  /** Cost and adoption: parts table */
+  costItems?: CostItem[];
 };
 
 export function mediumName(id: Medium, lang: Locale = "en") {
