@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CheckCircle2, CircleDashed, Clock, PencilLine, UserCheck } from "lucide-react";
+import { CheckCircle2, CircleDashed, Clock, Inbox, PencilLine, UserCheck } from "lucide-react";
 import { SECTIONS, mediumName, type Medium, type SectionType, type Status } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
@@ -36,7 +36,7 @@ async function Dashboard({ lang }: { lang: Locale }) {
   }
 
   const supabase = await createServerSupabase();
-  const [{ data: blueprints }, { data: sections }, pending] = await Promise.all([
+  const [{ data: blueprints }, { data: sections }, pending, { count: newSubmissions }] = await Promise.all([
     supabase
       .from("blueprints")
       .select("id, slug, title, medium, status, sections_done, original_lang, due")
@@ -45,6 +45,7 @@ async function Dashboard({ lang }: { lang: Locale }) {
     viewer.member.is_admin
       ? supabase.from("profiles").select("user_id", { count: "exact", head: true })
       : Promise.resolve({ count: null }),
+    supabase.from("submissions").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
   const { count: memberCount } = viewer.member.is_admin
     ? await supabase.from("team_members").select("user_id", { count: "exact", head: true })
@@ -76,6 +77,16 @@ async function Dashboard({ lang }: { lang: Locale }) {
         >
           <UserCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
           {t.waitingCount(waiting)}
+        </Link>
+      )}
+
+      {(newSubmissions ?? 0) > 0 && (
+        <Link
+          href={href(lang, "/team/submissions")}
+          className="mt-4 flex max-w-2xl items-center gap-3 rounded-2xl border-l-4 border-leaf bg-mint p-4 font-medium hover:underline"
+        >
+          <Inbox className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {t.newSubmissions(newSubmissions ?? 0)}
         </Link>
       )}
 

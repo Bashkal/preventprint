@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { MEDIA, SECTIONS, SETTINGS, type SectionType } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
+import { slugify } from "@/lib/slug";
+import { MODELS_BUCKET } from "@/lib/models/shared";
 import { otherLang, translateTexts, type Lang } from "@/lib/translate";
 import { getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
 
@@ -215,14 +217,7 @@ export async function createBlueprint(_: FormState, fd: FormData): Promise<FormS
   if (title.length < 3) return { error: a.giveTitle };
   if (!MEDIA.some((m) => m.id === medium)) return { error: a.chooseMedium };
 
-  const slug = title
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/ı/g, "i")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
+  const slug = slugify(title);
   if (!slug) return { error: a.lettersNeeded };
 
   const supabase = await createServerSupabase();
@@ -367,4 +362,49 @@ export async function fillMissingTranslations(lang: Locale = "en"): Promise<Form
 
   for (const slug of touched) refreshPublic(slug);
   return { ok: true, message: a.translatedCount(done), at: Date.now() };
+}
+
+/** Admin: deletes a blueprint with its sections (both languages) and its 3D model files. */
+export async function deleteBlueprint(_: FormState, fd: FormData): Promise<FormState> {
+  const ui = uiOf(fd);
+  const a = getDictionary(ui).actions;
+  const viewer = await requireViewer(ui);
+  if (!viewer.member?.is_admin) return { error: a.adminOnly };
+
+  const id = str(fd, "id");
+  const supabase = await createServerSupabase();
+  const { data: bp } = await supabase.from("blueprints").select("slug").eq("id", id).maybeSingle<{ slug: string }>();
+  if (!bp) return { error: a.blueprintGone };
+
+  const { data: assets } = await supabase
+    .from("section_assets")
+    .select("display_path, source_path")
+    .eq("blueprint_id", id)
+    .returns<{ display_path: string; source_path: string | null }[]>();
+  const paths = (assets ?? []).flatMap((m) => [m.display_path, m.source_path]).filter((p): p is string => Boolean(p));
+  if (paths.length) {
+    const { error } = await supabase.storage.from(MODELS_BUCKET).remove(paths);
+    if (error) return { error: a.couldNotDelete(error.message) };
+  }
+  // Sections and model rows go with it (on delete cascade)
+  const { error, count } = await supabase.from("blueprints").delete({ count: "exact" }).eq("id", id);
+  if (error || count === 0) return { error: a.couldNotDelete(error?.message ?? "0 rows") };
+
+  updateTag("blueprints");
+  updateTag(`blueprint:${bp.slug}`);
+  redirect(href(ui, "/team"));
+}
+
+/** Admin: turns down someone who registered but is not on the team (removes their profile). */
+export async function declineAccount(fd: FormData) {
+  const ui = uiOf(fd);
+  const viewer = await requireViewer(ui);
+  if (!viewer.member?.is_admin) return;
+  const userId = str(fd, "userId");
+  if (!userId || userId === viewer.userId) return;
+  const supabase = await createServerSupabase();
+  const { data: member } = await supabase.from("team_members").select("user_id").eq("user_id", userId).maybeSingle();
+  if (member) return; // members are removed with "Remove from team" first
+  await supabase.from("profiles").delete().eq("user_id", userId);
+  redirect(href(ui, "/team/members"));
 }

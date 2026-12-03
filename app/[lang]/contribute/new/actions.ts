@@ -1,7 +1,14 @@
 "use server";
 
 import { MEDIA, SECTIONS, SETTINGS, type Medium, type Setting } from "@/lib/blueprints";
-import { LANGUAGES, LIMITS, REQUIRED_SECTIONS, type SubmissionState, type SubmissionValues } from "@/lib/submission";
+import {
+  LANGUAGES,
+  LIMITS,
+  REQUIRED_SECTIONS,
+  parseSubmissionFiles,
+  type SubmissionState,
+  type SubmissionValues,
+} from "@/lib/submission";
 import { createPublicClient } from "@/lib/supabase/public";
 import { formatNumber, getDictionary, hasLocale } from "@/lib/i18n";
 
@@ -56,6 +63,9 @@ export async function submitBlueprint(prev: SubmissionState, fd: FormData): Prom
   }
   if (contact.length > LIMITS.contact) errors.contact = e.contact(LIMITS.contact);
   if (fd.get("consent") !== "on") errors.consent = e.consent;
+  // Files were uploaded by the browser already; only their list comes here
+  const files = parseSubmissionFiles(String(fd.get("files") ?? ""));
+  if (files === null) errors.files = e.filesInvalid;
 
   const sections: Record<string, string> = {};
   for (const s of SECTIONS) {
@@ -82,6 +92,7 @@ export async function submitBlueprint(prev: SubmissionState, fd: FormData): Prom
         contact: contact || null,
         status: "new",
         content: { summary, settings, cost_try: cost, sections },
+        files: files ?? [],
       });
     if (error) throw error;
   } catch (err) {

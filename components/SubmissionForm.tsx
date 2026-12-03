@@ -1,17 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { CheckCircle2, CircleDashed, Send } from "lucide-react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { CheckCircle2, CircleDashed, Paperclip, Send, X } from "lucide-react";
 import { submitBlueprint } from "@/app/[lang]/contribute/new/actions";
 import { MEDIA, SECTIONS, SETTINGS, type SectionType } from "@/lib/blueprints";
 import {
+  FILE_ACCEPT,
+  FILE_LIMITS,
+  FILE_TYPES,
   INITIAL_STATE,
   LANGUAGES,
   LIMITS,
   REQUIRED_SECTIONS,
+  SUBMISSION_BUCKET,
+  extensionOf,
+  storageFileName,
+  type SubmissionFile,
   type SubmissionValues,
 } from "@/lib/submission";
+import { createBrowserSupabase } from "@/lib/supabase/browser";
+import { formatBytes } from "@/lib/models/format";
 import { getDictionary, href, type Locale } from "@/lib/i18n";
 import { MEDIUM_ICONS, SECTION_ICONS } from "./icons";
 
@@ -45,6 +54,9 @@ function collect(form: HTMLFormElement): SubmissionValues {
   return values;
 }
 
+/** A file picked in the form; uploaded to Storage when the form is sent. */
+type Attachment = { key: string; file: File; uploaded?: SubmissionFile };
+
 export function SubmissionForm({ lang }: { lang: Locale }) {
   const dict = getDictionary(lang);
   const t = dict.form;
@@ -53,6 +65,13 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
   const [filled, setFilled] = useState<Set<SectionType>>(new Set());
   const formRef = useRef<HTMLFormElement>(null);
   const alertRef = useRef<HTMLDivElement>(null);
+  const [files, setFiles] = useState<Attachment[]>([]);
+  const [fileError, setFileError] = useState("");
+  const [uploading, setUploading] = useState(false);
+  // One folder per form; a counter keeps names unique if files are removed and added again
+  const uploadId = useRef("");
+  const uploadCount = useRef(0);
+  const pickCount = useRef(0);
 
   // Restore a saved draft once, after the page has loaded in the browser
   useEffect(() => {
@@ -93,6 +112,60 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
   const v = (key: string) => (typeof values[key] === "string" ? (values[key] as string) : "");
   const settings = Array.isArray(values.settings) ? values.settings : [];
 
+  function pickFiles(list: FileList | null) {
+    if (!list) return;
+    const next = [...files];
+    const problems: string[] = [];
+    for (const file of Array.from(list)) {
+      if (next.length >= FILE_LIMITS.count) {
+        problems.push(t.filesTooMany(FILE_LIMITS.count));
+        break;
+      }
+      if (!FILE_TYPES[extensionOf(file.name)]) problems.push(t.filesBadType(file.name));
+      else if (file.size > FILE_LIMITS.bytes) problems.push(t.filesTooBig(file.name, formatBytes(FILE_LIMITS.bytes)));
+      else if (file.size === 0) problems.push(t.filesBadType(file.name));
+      else next.push({ key: `${pickCount.current++}-${file.name}`, file });
+    }
+    setFiles(next);
+    setFileError(problems.join(" "));
+  }
+
+  /** Uploads files that are not uploaded yet, then sends the form with their list. */
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    let list = files;
+    if (files.some((f) => !f.uploaded)) {
+      setUploading(true);
+      setFileError("");
+      const supabase = createBrowserSupabase();
+      if (!uploadId.current) uploadId.current = crypto.randomUUID();
+      list = [];
+      for (const f of files) {
+        if (f.uploaded) {
+          list.push(f);
+          continue;
+        }
+        const ext = extensionOf(f.file.name);
+        const path = `${uploadId.current}/${storageFileName(f.file.name, uploadCount.current++)}`;
+        const { error } = await supabase.storage
+          .from(SUBMISSION_BUCKET)
+          .upload(path, f.file, { contentType: FILE_TYPES[ext], upsert: false });
+        if (error) {
+          setFiles(list.concat(files.slice(list.length)));
+          setFileError(t.filesFailed(f.file.name, error.message));
+          setUploading(false);
+          return;
+        }
+        list.push({ ...f, uploaded: { path, name: f.file.name, size: f.file.size, type: FILE_TYPES[ext] } });
+      }
+      setFiles(list);
+      setUploading(false);
+    }
+    fd.set("files", JSON.stringify(list.map((f) => f.uploaded)));
+    startTransition(() => formAction(fd));
+  }
+
   function onInput() {
     if (!formRef.current) return;
     const current = collect(formRef.current);
@@ -106,6 +179,7 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
         key={`${state.attempt}-${draft?.version ?? 0}`}
         ref={formRef}
         action={formAction}
+        onSubmit={onSubmit}
         onInput={onInput}
         noValidate
         className="space-y-6"
@@ -235,6 +309,58 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
           );
         })}
 
+        {/* Files */}
+        <fieldset className="card p-6 sm:p-8" aria-describedby="files-hint">
+          <legend className="sr-only">{t.filesTitle}</legend>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="grid h-10 w-10 place-items-center rounded-xl bg-mint text-leaf">
+              <Paperclip className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <h2 className="text-xl font-bold">{t.filesTitle}</h2>
+            <span className="rounded-full bg-mint px-2.5 py-0.5 text-xs font-semibold text-forest">{t.optional}</span>
+          </div>
+          <p id="files-hint" className="mt-3 max-w-[65ch] text-ink-soft">
+            {t.filesHint(FILE_LIMITS.count, formatBytes(FILE_LIMITS.bytes))}
+          </p>
+          {files.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {files.map((f) => (
+                <li key={f.key} className="flex items-center justify-between gap-3 rounded-xl border border-rule bg-bg px-4 py-2.5 text-[15px]">
+                  <span className="min-w-0 truncate">
+                    {f.file.name} <span className="text-sm text-ink-soft">· {formatBytes(f.file.size)}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setFiles(files.filter((x) => x.key !== f.key))}
+                    disabled={uploading}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-sm text-ink-soft hover:bg-mint hover:text-[#b4432f]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                    {t.filesRemove}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {files.length < FILE_LIMITS.count && (
+            <label className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2.5 font-semibold text-forest ring-1 ring-rule hover:bg-mint focus-within:outline focus-within:outline-2 focus-within:outline-leaf">
+              <Paperclip className="h-4 w-4" aria-hidden="true" />
+              {t.filesChoose}
+              <input
+                type="file"
+                multiple
+                accept={FILE_ACCEPT}
+                className="sr-only"
+                onChange={(e) => {
+                  pickFiles(e.target.files);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+          )}
+          {(fileError || errors.files) && <FieldError id="files-error">{fileError || errors.files}</FieldError>}
+        </fieldset>
+
         {/* Contact and consent */}
         <fieldset className="card space-y-5 p-6 sm:p-8">
           <legend className="sr-only">{t.beforeSend}</legend>
@@ -280,11 +406,11 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
 
           <button
             type="submit"
-            disabled={pending}
+            disabled={pending || uploading}
             className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 font-semibold text-white hover:bg-forest-2 disabled:opacity-60"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
-            {pending ? t.sending : t.send}
+            {uploading ? t.filesUploading : pending ? t.sending : t.send}
           </button>
         </fieldset>
       </form>

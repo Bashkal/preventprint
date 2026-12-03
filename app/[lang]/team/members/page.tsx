@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { UserMinus } from "lucide-react";
-import { removeMember } from "@/app/[lang]/team/actions";
+import { UserMinus, UserX } from "lucide-react";
+import { declineAccount, removeMember } from "@/app/[lang]/team/actions";
 import { MemberForm } from "@/components/team/TeamForms";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer, type TeamMember } from "@/lib/team";
@@ -59,6 +59,20 @@ async function Members({ lang }: { lang: Locale }) {
               <div className="mt-4">
                 <MemberForm lang={lang} userId={p.user_id} displayName={p.display_name} sections={[]} isAdmin={false} approved={false} />
               </div>
+              <details className="mt-4 text-sm">
+                <summary className="inline-flex cursor-pointer items-center gap-1.5 text-ink-soft hover:text-[#b4432f]">
+                  <UserX className="h-4 w-4" aria-hidden="true" />
+                  {t.decline}
+                </summary>
+                <form action={declineAccount} className="mt-3 flex flex-wrap items-center gap-3">
+                  <input type="hidden" name="userId" value={p.user_id} />
+                  <input type="hidden" name="lang" value={lang} />
+                  <span className="text-ink-soft">{t.declineHelp}</span>
+                  <button type="submit" className="rounded-full bg-[#b4432f] px-4 py-2 font-semibold text-white hover:bg-[#9c3826]">
+                    {t.declineConfirm}
+                  </button>
+                </form>
+              </details>
             </li>
           ))}
         </ul>

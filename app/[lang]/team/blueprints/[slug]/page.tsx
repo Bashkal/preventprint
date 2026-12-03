@@ -7,6 +7,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 import { canEdit, requireViewer, type TeamMember } from "@/lib/team";
 import { SECTION_ICONS } from "@/components/icons";
 import { DetailsForm, SectionEditor } from "@/components/team/TeamForms";
+import { DeleteBlueprint } from "@/components/team/DangerButtons";
 import { ModelUploader } from "@/components/team/ModelUploader";
 import { MODEL_SECTIONS, toSectionModel, type SectionModelRow } from "@/lib/models/shared";
 import { formatDateTime, getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
@@ -207,6 +208,16 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
           );
         })}
       </div>
+
+      {isAdmin && (
+        <section className="card mt-8 border-l-4 border-l-[#b4432f] p-6 sm:p-8">
+          <h2 className="text-xl font-bold">{t.dangerTitle}</h2>
+          <p className="mt-1 max-w-[65ch] text-sm text-ink-soft">{t.dangerText}</p>
+          <div className="mt-4">
+            <DeleteBlueprint lang={lang} id={b.id} />
+          </div>
+        </section>
+      )}
     </>
   );
 }

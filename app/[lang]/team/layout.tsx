@@ -19,6 +19,9 @@ export default async function TeamLayout({ children, params }: LayoutProps<"/[la
             <Link href={href(lang, "/team")} className="text-ink hover:text-leaf">
               {t.team.nav.blueprints}
             </Link>
+            <Link href={href(lang, "/team/submissions")} className="text-ink hover:text-leaf">
+              {t.team.nav.submissions}
+            </Link>
             <Link href={href(lang, "/team/members")} className="text-ink hover:text-leaf">
               {t.team.nav.admin}
             </Link>
