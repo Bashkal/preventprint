@@ -64,6 +64,8 @@ export type Blueprint = {
   files?: AppFile[];
   /** Cost and adoption: parts table */
   costItems?: CostItem[];
+  /** Faculty review (T6): who reviewed it and when */
+  review?: { by: string; on: string | null };
 };
 
 export function mediumName(id: Medium, lang: Locale = "en") {

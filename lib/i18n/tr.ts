@@ -107,6 +107,10 @@ export const tr: Dictionary = {
     beforeBuildText:
       "Kendin yap cihazların gösterdiği değerler harekete geçmeniz için bir işarettir; sağlık kararları için ölçüm değildir.",
     readSafety: "Güvenlik rehberini okuyun",
+    reviewed: "Öğretim üyesince incelendi",
+    reviewedBy: (by, on) => `Öğretim üyesi incelemesi: ${by}${on ? `, ${on}` : ""}.`,
+    notReviewed: "Henüz öğretim üyesince incelenmedi.",
+    safetyRules: "Bu yapım için güvenlik kuralları:",
     machineNote: "İngilizceden makine çevirisidir; hatalar içerebilir.",
     machineSafetyNote:
       "Bu sağlık ve güvenlik metni İngilizceden makine çevirisidir ve ekip tarafından henüz kontrol edilmemiştir. Anlaşılmayan bir yer varsa İngilizce aslına göre hareket edin.",
@@ -129,22 +133,25 @@ export const tr: Dictionary = {
   safety: {
     title: "Güvenlik",
     intro:
-      "PreventPrint blueprint'leri gündelik maruziyeti fark etmenize ve azaltmanıza yardımcı olur. Profesyonel testlerin, tıbbi önerinin ya da acil yardım hizmetlerinin yerini tutmaz.",
+      "PreventPrint blueprint'leri gündelik maruziyeti fark etmenize ve azaltmanıza yardımcı olur. Eğitim amaçlıdır; profesyonel testlerin, tıbbi ya da hukuki tavsiyenin, ürün etiketlerinin veya acil yardım hizmetlerinin yerini tutmaz.",
+    reviewNote:
+      "Taslak: Bu sayfadaki sağlık ve kimyasal önerileri ekibimizdeki Moleküler Biyoloji ve Genetik öğrencisi tarafından kontrol ediliyor ve öğretim üyelerince incelenecek.",
     emergencyTitle: "Acil bir durumda",
     emergency1: "Karbonmonoksit ya da zehirlenmeden şüpheleniyorsanız herkesi temiz havaya çıkarın ve",
     emergency2: "'yi arayın. Zehirlenme konusunda danışmak için Ulusal Zehir Danışma Merkezi:",
+    principlesTitle: "Genel ilkeler",
     rules: [
       {
         title: "Kendin yap cihazların değerlerini ölçüm değil, uyarı olarak görün",
         body: "Düşük maliyetli sensörler kalibre edilmiş ölçüm cihazları değildir. Gösterdikleri değeri pencereyi açmak gibi harekete geçmek için bir neden olarak kullanın; bir şeyin sağlık açısından güvenli olup olmadığına tek başına buna bakarak karar vermeyin.",
       },
       {
-        title: "Temizlik ürünlerini asla karıştırmayın",
-        body: "Bazı yaygın ürünler karıştırıldığında zehirli gaz açığa çıkarır; örneğin çamaşır suyu ile asitli ya da amonyaklı temizleyiciler. Ürünleri orijinal, etiketli kaplarında ve çocukların ulaşamayacağı yerde saklayın.",
+        title: "Bu bir tıbbi ya da hukuki tavsiye değildir",
+        body: "Blueprint'ler riskleri sade bir dille anlatır, ancak tanı, tedavi ya da hukuki değerlendirme değildir. Kendini iyi hissetmeyen biri varsa doktora başvurun. İş yerinde, iş sağlığı ve güvenliği kurallarına uyun.",
       },
       {
-        title: "Elektronik devreleri düşük gerilimde tutun",
-        body: "Elektronik blueprint'lerimiz USB üzerinden 5 V ile çalışır. Şebeke elektriğine bağlamayın ve sudan uzak tutun.",
+        title: "Önce ürün etiketi gelir",
+        body: "Ürün etiketleri ve güvenlik bilgi formları (SDS) o ürüne özel yazılmıştır. Bir blueprint ile etiket farklı şey söylüyorsa etikete uyun.",
       },
       {
         title: "Bir yetişkin eşliğinde yapın",
@@ -155,7 +162,56 @@ export const tr: Dictionary = {
         body: "Her blueprint bir Sınırlamalar ve güvenlik bölümüyle biter. Yapmaya başlamadan önce okuyun; sizin durumunuz kapsanmıyorsa devam etmeyin.",
       },
     ],
-    footnote: "Bu sayfa ilk sürümdür; proje fuarından önce öğretim üyeleri tarafından incelenecektir.",
+    typesTitle: "Yapım türüne göre kurallar",
+    types: {
+      electronics: {
+        title: "Elektronik",
+        example: "ör. sınıf havalandırma göstergesi",
+        items: [
+          "Yalnızca 5 V USB telefon şarj adaptörüyle çalıştırın. Hiçbir blueprint'i 230 V şebeke elektriğine bağlamayın.",
+          "Kablolamayı değiştirmeden önce fişini çekin.",
+          "Gaz sensörlerinin içinde küçük bir ısıtıcı vardır ve ısınırlar: çalışırken sensör başlığına dokunmayın, kâğıt ve kumaşı uzak tutun.",
+          "Cihazı kuru tutun. Sınıfta açık breadboard değil, kapalı kutuyu kullanın.",
+        ],
+      },
+      chemicals: {
+        title: "Temizlik ürünleri ve kimyasallar",
+        example: "ör. temizlik ürünlerinin güvenli saklanması",
+        items: [
+          "Ürünleri asla karıştırmayın. Çamaşır suyu, asitli temizleyicilerle (kireç sökücüler gibi) ya da amonyaklı temizleyicilerle karışınca zehirli gaz açığa çıkarır.",
+          "Her ürünü orijinal, etiketli kabında saklayın. Asla içecek şişesine ya da yiyecek kabına aktarmayın.",
+          "Ürünleri yüksekte ya da kilitli bir yerde, çocukların ulaşamayacağı ve yiyeceklerden uzak bir yerde saklayın.",
+          "Temizlik yaparken pencereyi açın ya da aspiratörü çalıştırın; etikette yazıyorsa eldiven takın.",
+          "Biri ürünü yutarsa ya da göze kaçarsa: kusturmaya çalışmayın, gözü bol suyla yıkayın ve ürünün etiketi elinizdeyken 114'ü arayın. Nefes almakta zorlanıyor ya da bilincini kaybediyorsa 112'yi arayın.",
+        ],
+      },
+      soil: {
+        title: "Toprak ve çimlenme testleri",
+        example: "ör. tohum çimlendirme toprak testi",
+        items: [
+          "Toprak örneklerini alırken ve kullanırken eldiven takın, sonra ellerinizi yıkayın.",
+          "Testte yetişen tohum ya da bitkileri yemeyin; test toprağını yiyecek alanlarından uzak tutun.",
+          "Çocuklar örnekleri yalnızca bir yetişkinle birlikte almalıdır.",
+          "Çimlenme testi bir ön taramadır, laboratuvar analizi değildir. Ciddi bir kirlilikten şüpheleniyorsanız akredite bir laboratuvara başvurun.",
+        ],
+      },
+      printing: {
+        title: "3B baskı",
+        example: "ör. elektronik blueprint'lerin kutuları",
+        items: [
+          "Havalandırılan bir odada baskı alın ve saatlerce yazıcının hemen yanında oturmayın.",
+          "Nozul ve tabla çok ısınır: baskı sırasında ve hemen sonrasında dokunmayın.",
+          "Uzun baskıları gözetimsiz bırakmayın; çocukları yazıcıdan uzak tutun.",
+          "Gaz sensörü taşıyan kutularda PLA yerine PETG kullanın, çünkü sensör ısınır.",
+        ],
+      },
+    },
+    reportTitle: "Güvenlik sorunu bildirin",
+    reportText:
+      "Bir blueprint'te hata ya da risk görürseniz bize bildirin. Güvenlik bildirimleri öncelikle incelenir; blueprint düzeltilir ya da düzeltilene kadar yayından kaldırılır.",
+    reportForm: "Katkı formunu kullanın (başlığa \"Güvenlik:\" yazın)",
+    reportGithub: "GitHub'da bildirim (issue) açın",
+    footnote: "Son güncelleme: 11 Aralık 2026.",
   },
   contribute: {
     title: "Blueprint paylaşın",
@@ -328,6 +384,12 @@ export const tr: Dictionary = {
     createDraft: "Taslak oluştur",
   },
   editor: {
+    reviewTitle: "Öğretim üyesi incelemesi",
+    reviewNote:
+      "Bir öğretim üyesi bu blueprint'i incelediğinde adını, alanını ve tarihi girin. Herkese açık sayfada \"Öğretim üyesince incelendi\" rozeti görünür. Rozeti kaldırmak için adı boş bırakın.",
+    reviewedBy: "İnceleyen (ad, alan)",
+    reviewedByPlaceholder: "ör. Dr. Ayşe Yılmaz, Bilgisayar Mühendisliği",
+    reviewedOn: "İnceleme tarihi",
     back: "Ekip blueprint'leri",
     waiting: "Hesabınız onay beklediği için henüz düzenleme yapamazsınız.",
     summary: (done, status) => `6 bölümden ${done} tanesi yazıldı · ${status}`,
@@ -538,6 +600,7 @@ export const tr: Dictionary = {
     },
   },
   actions: {
+    reviewerTooLong: "İnceleyen metni çok uzun (en fazla 160 karakter).",
     missing: "Bir şey eksik. Sayfayı yenileyip tekrar deneyin.",
     tooLong: "Bu bölüm çok uzun (20.000 karakterden fazla).",
     notYourSection: "Yalnızca size atanan bölümleri düzenleyebilirsiniz.",

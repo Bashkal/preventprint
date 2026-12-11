@@ -450,3 +450,27 @@ export async function saveCostItems(input: {
   refreshPublic(input.slug);
   return { ok: true, message: a.saved, at: Date.now() };
 }
+
+/** Admin: who from the faculty reviewed this blueprint and when (shown as a badge on the public page). Empty name clears it. */
+export async function saveReview(_: FormState, fd: FormData): Promise<FormState> {
+  const ui = uiOf(fd);
+  const a = getDictionary(ui).actions;
+  const viewer = await requireViewer(ui);
+  if (!viewer.member?.is_admin) return { error: a.adminOnly };
+
+  const id = str(fd, "blueprintId");
+  const slug = str(fd, "slug");
+  const by = str(fd, "reviewed_by");
+  const on = str(fd, "reviewed_on");
+  if (by.length > 160) return { error: a.reviewerTooLong };
+  if (on && !/^\d{4}-\d{2}-\d{2}$/.test(on)) return { error: a.dateInvalid };
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase
+    .from("blueprints")
+    .update({ reviewed_by: by || null, reviewed_on: by && on ? on : null })
+    .eq("id", id);
+  if (error) return { error: a.couldNotSave(error.message) };
+  refreshPublic(slug);
+  return { ok: true, message: a.saved, at: Date.now() };
+}

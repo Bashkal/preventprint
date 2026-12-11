@@ -106,6 +106,10 @@ export const en = {
     beforeBuild: "Before you build",
     beforeBuildText: "DIY readings are indicators that prompt action, not measurements for health decisions.",
     readSafety: "Read the safety guide",
+    reviewed: "Reviewed by faculty",
+    reviewedBy: (by: string, on: string | null) => `Reviewed by faculty: ${by}${on ? `, ${on}` : ""}.`,
+    notReviewed: "Not yet reviewed by faculty.",
+    safetyRules: "Safety rules for this build:",
     machineNote: "Machine-translated from Turkish. It may contain errors.",
     machineSafetyNote:
       "This health and safety text was machine-translated from Turkish and has not been checked by the team yet. If anything is unclear, follow the original.",
@@ -129,22 +133,25 @@ export const en = {
   safety: {
     title: "Safety",
     intro:
-      "PreventPrint blueprints help you notice and reduce everyday exposure. They do not replace professional testing, medical advice or emergency services.",
+      "PreventPrint blueprints help you notice and reduce everyday exposure. They are educational: they do not replace professional testing, medical or legal advice, product labels, or emergency services.",
+    reviewNote:
+      "Draft: the health and chemical advice on this page is being checked by our team member from Molecular Biology and Genetics and will be reviewed by faculty.",
     emergencyTitle: "In an emergency",
     emergency1: "If you suspect carbon monoxide or poisoning, get everyone into fresh air and call",
     emergency2: ". For poisoning advice in Türkiye, call the national poison helpline",
+    principlesTitle: "General principles",
     rules: [
       {
         title: "Treat DIY readings as a prompt, not a measurement",
         body: "Low-cost sensors are not calibrated instruments. Use a reading as a reason to act, such as opening a window, and never on its own to decide whether something is safe for health.",
       },
       {
-        title: "Never mix cleaning products",
-        body: "Some common products release toxic gas when mixed, for example bleach with acidic or ammonia-based cleaners. Keep products in their original, labelled containers and out of children's reach.",
+        title: "This is not medical or legal advice",
+        body: "Blueprints explain risks in plain language, but they are not a diagnosis, a treatment or a legal assessment. If someone feels unwell, see a doctor. At work, follow your workplace's occupational health and safety rules.",
       },
       {
-        title: "Keep electronics low-voltage",
-        body: "Our electronic blueprints run on 5 V from USB. Do not connect them to mains power, and keep them away from water.",
+        title: "The product label comes first",
+        body: "Product labels and safety data sheets (SDS) are written for that exact product. If a blueprint and a label disagree, follow the label.",
       },
       {
         title: "Build with an adult present",
@@ -155,7 +162,56 @@ export const en = {
         body: "Every blueprint ends with a Limitations and safety section. Read it before you build, and stop if your situation is not covered.",
       },
     ],
-    footnote: "This page is a first version and will be reviewed by faculty members before the project fair.",
+    typesTitle: "Rules by type of build",
+    types: {
+      electronics: {
+        title: "Electronics",
+        example: "e.g. the classroom ventilation indicator",
+        items: [
+          "Power it only from a 5 V USB phone charger. Never connect a blueprint to 230 V mains.",
+          "Unplug it before you change any wiring.",
+          "Gas sensors have a small heater and get warm: do not touch the sensor head while it runs, and keep paper and fabric away from it.",
+          "Keep the device dry. In a classroom, use the closed enclosure, not a bare breadboard.",
+        ],
+      },
+      chemicals: {
+        title: "Cleaning products and chemicals",
+        example: "e.g. safe storage of cleaning products",
+        items: [
+          "Never mix products. Bleach mixed with acidic cleaners (such as limescale removers) or with ammonia-based cleaners releases toxic gases.",
+          "Keep every product in its original, labelled container. Never pour it into a drink bottle or a food container.",
+          "Store products high up or locked away from children, and away from food.",
+          "Open a window or turn on the extractor fan while cleaning, and wear gloves if the label says so.",
+          "If someone swallows a product or gets it in the eyes: do not make them vomit, rinse the eyes with plenty of water, and call 114 with the product's label at hand. Call 112 if they have trouble breathing or lose consciousness.",
+        ],
+      },
+      soil: {
+        title: "Soil and germination tests",
+        example: "e.g. the seed germination soil test",
+        items: [
+          "Wear gloves when you take and handle soil samples, and wash your hands afterwards.",
+          "Do not eat seeds or plants grown in a test, and keep test soil away from food areas.",
+          "Children should take samples only with an adult.",
+          "A germination test is a screening, not a laboratory analysis. If you suspect serious contamination, ask an accredited laboratory.",
+        ],
+      },
+      printing: {
+        title: "3D printing",
+        example: "e.g. the enclosures of electronic blueprints",
+        items: [
+          "Print in a ventilated room, and do not sit right next to the printer for hours.",
+          "The nozzle and the bed get very hot: do not touch them while printing or just after.",
+          "Do not leave long prints unattended, and keep children away from the printer.",
+          "For boxes that hold a gas sensor, use PETG rather than PLA, because the sensor warms up.",
+        ],
+      },
+    },
+    reportTitle: "Report a safety problem",
+    reportText:
+      "If you find a mistake or a risk in a blueprint, tell us. Safety reports are checked first, and the blueprint is corrected or taken down until it is fixed.",
+    reportForm: "Use the contribution form (start the title with \"Safety:\")",
+    reportGithub: "Open an issue on GitHub",
+    footnote: "Last updated: 11 December 2026.",
   },
   contribute: {
     title: "Share a blueprint",
@@ -328,6 +384,12 @@ export const en = {
     createDraft: "Create draft",
   },
   editor: {
+    reviewTitle: "Faculty review",
+    reviewNote:
+      "When a faculty member has reviewed this blueprint, enter their name and field and the date. The public page then shows a \"Reviewed by faculty\" badge. Leave the name empty to remove it.",
+    reviewedBy: "Reviewed by (name, field)",
+    reviewedByPlaceholder: "e.g. Dr. Ayşe Yılmaz, Computer Engineering",
+    reviewedOn: "Review date",
     back: "Team blueprints",
     waiting: "Your account is waiting for approval, so you cannot edit yet.",
     summary: (done: number, status: string) => `${done} of 6 sections written · ${status}`,
@@ -537,6 +599,7 @@ export const en = {
     },
   },
   actions: {
+    reviewerTooLong: "The reviewer text is too long (max 160 characters).",
     missing: "Something is missing. Reload the page and try again.",
     tooLong: "This section is too long (over 20,000 characters).",
     notYourSection: "You can only edit the sections assigned to you.",

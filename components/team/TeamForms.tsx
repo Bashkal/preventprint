@@ -7,6 +7,7 @@ import {
   createBlueprint,
   saveDetails,
   saveMember,
+  saveReview,
   saveSection,
   type FormState,
 } from "@/app/[lang]/team/actions";
@@ -260,6 +261,38 @@ export function DetailsForm({ lang, v }: { lang: Locale; v: DetailsValues }) {
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <SaveButton pending={pending} label={t.saveDetails} pendingLabel={t.saving} />
+        <Feedback state={state} dirty={dirty} unsaved={t.unsaved} />
+      </div>
+    </form>
+  );
+}
+
+/** Admin: faculty review shown as a badge on the public page (target T6). */
+export function ReviewForm({
+  lang,
+  id,
+  slug,
+  reviewedBy,
+  reviewedOn,
+}: {
+  lang: Locale;
+  id: string;
+  slug: string;
+  reviewedBy: string;
+  reviewedOn: string;
+}) {
+  const t = getDictionary(lang).editor;
+  const [state, action, pending] = useActionState(saveReview, {});
+  const [dirty, setDirty] = useState(false);
+  return (
+    <form action={action} onInput={() => setDirty(true)} onSubmit={() => setDirty(false)} className="mt-5 grid gap-4 sm:grid-cols-[1fr_12rem]">
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="blueprintId" value={id} />
+      <input type="hidden" name="slug" value={slug} />
+      <Text label={t.reviewedBy} name="reviewed_by" defaultValue={reviewedBy} maxLength={160} placeholder={t.reviewedByPlaceholder} />
+      <Text label={t.reviewedOn} name="reviewed_on" type="date" defaultValue={reviewedOn} />
+      <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+        <SaveButton pending={pending} label={t.save} pendingLabel={t.saving} />
         <Feedback state={state} dirty={dirty} unsaved={t.unsaved} />
       </div>
     </form>

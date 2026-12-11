@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, Clock, Coins, Languages, Leaf, School, TriangleAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, CircleDashed, Clock, Coins, Languages, Leaf, School, ShieldCheck, TriangleAlert } from "lucide-react";
 import {
   SECTIONS,
   completeSections,
   formatCost,
   settingName,
+  type Blueprint,
 } from "@/lib/blueprints";
 import { getBlueprint, getBlueprints } from "@/lib/data";
 import { LOCALES, getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
@@ -18,6 +19,7 @@ import { MEDIUM_ICONS, SECTION_ICONS } from "@/components/icons";
 import { SectionModels } from "@/components/SectionModels";
 import { SectionFiles } from "@/components/SectionFiles";
 import { CostTable } from "@/components/CostTable";
+import { safetyTypesFor } from "@/lib/safety";
 
 export async function generateStaticParams() {
   const blueprints = await getBlueprints("en");
@@ -88,6 +90,15 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
                 {t.blueprint.all}
               </Link>
               <MediumBadge medium={b.medium} lang={lang} />
+              {b.review && (
+                <a
+                  href="#limitations_safety"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/25"
+                >
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  {t.blueprint.reviewed}
+                </a>
+              )}
             </div>
             <h1 className="display mt-6 max-w-[18ch] text-4xl font-bold sm:text-5xl lg:text-6xl">{b.title}</h1>
             <p className="mt-4 max-w-[52ch] text-lg text-white/85">{b.summary}</p>
@@ -187,6 +198,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
                 <SectionModels lang={lang} models={(b.models ?? []).filter((m) => m.sectionType === s.type)} />
                 {s.type === "application_code" && <SectionFiles lang={lang} files={b.files ?? []} />}
                 {s.type === "cost_adoption" && <CostTable lang={lang} items={b.costItems ?? []} />}
+                {isSafety && <SafetyLinks b={b} lang={lang} />}
               </section>
             );
           })}
@@ -247,6 +259,37 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
 
       <CtaBand lang={lang} />
     </article>
+  );
+}
+
+/** Under Limitations and safety: faculty review status and the safety rules that apply to this build. */
+function SafetyLinks({ b, lang }: { b: Blueprint; lang: Locale }) {
+  const t = getDictionary(lang);
+  const types = safetyTypesFor(b);
+  return (
+    <div className="mt-5 space-y-3 text-[15px]">
+      <p className="flex items-start gap-2">
+        <ShieldCheck className={`mt-0.5 h-5 w-5 shrink-0 ${b.review ? "text-leaf" : "text-ink-soft/60"}`} aria-hidden="true" />
+        <span className={b.review ? "" : "text-ink-soft"}>
+          {b.review ? t.blueprint.reviewedBy(b.review.by, b.review.on) : t.blueprint.notReviewed}
+        </span>
+      </p>
+      <p className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="font-semibold">{t.blueprint.safetyRules}</span>
+        {types.map((type) => (
+          <Link
+            key={type}
+            href={`${href(lang, "/safety")}#${type}`}
+            className="rounded-full bg-mint px-3 py-1 text-sm font-semibold text-forest hover:underline"
+          >
+            {t.safety.types[type].title}
+          </Link>
+        ))}
+        <Link href={`${href(lang, "/safety")}#report`} className="text-sm font-semibold text-leaf hover:underline">
+          {t.safety.reportTitle}
+        </Link>
+      </p>
+    </div>
   );
 }
 

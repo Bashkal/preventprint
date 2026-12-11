@@ -23,12 +23,15 @@ type BlueprintRow = {
   due: string | null;
   highlights: Localized<string[]>;
   sections_done: number;
+  /** Added 11 Dec; undefined before that migration runs */
+  reviewed_by?: string | null;
+  reviewed_on?: string | null;
 };
 
 type SectionRow = { section_type: SectionType; content: string; lang: string; is_manual: boolean };
 
-const BLUEPRINT_COLUMNS =
-  "slug, title, summary, medium, setting, cost_try, status, original_lang, due, highlights, sections_done";
+// "*" so the pages keep working when a newer column (e.g. reviewed_by) is not in the database yet
+const BLUEPRINT_COLUMNS = "*";
 
 /** The value in the requested language, or the original language when there is no translation yet. */
 function pick<T>(value: Localized<T> | null | undefined, lang: Locale, original: string) {
@@ -67,6 +70,9 @@ function toBlueprint(row: BlueprintRow, lang: Locale, sections: SectionRow[] = [
     sections: bySection,
     sectionLang,
     sectionsDone: row.sections_done,
+    review: row.reviewed_by
+      ? { by: row.reviewed_by, on: row.reviewed_on ? formatDate(row.reviewed_on, lang) : null }
+      : undefined,
   };
 }
 
@@ -100,7 +106,7 @@ export async function getBlueprint(slug: string, lang: Locale): Promise<Blueprin
     const supabase = createPublicClient();
     const { data: row, error } = await supabase
       .from("blueprints")
-      .select(`id, ${BLUEPRINT_COLUMNS}`)
+      .select(BLUEPRINT_COLUMNS)
       .eq("slug", slug)
       .maybeSingle<BlueprintRow & { id: string }>();
     if (error) throw error;
