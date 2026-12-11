@@ -15,6 +15,8 @@ export async function proxy(request: NextRequest) {
 
   // Email confirmation link: no language prefix, handled by app/auth/callback
   if (pathname.startsWith("/auth/")) return NextResponse.next({ request });
+  // API routes (e.g. the daily Supabase keep-alive from Vercel Cron) have no language prefix
+  if (pathname.startsWith("/api/")) return NextResponse.next({ request });
 
   if (!hasLocale(first)) {
     const url = request.nextUrl.clone();
