@@ -116,7 +116,7 @@ function CodeFile({ file, lang }: { file: AppFile; lang: Locale }) {
   }
 
   return (
-    <div className="code-ide overflow-hidden rounded-xl border border-[#1d3a30] bg-[#0e1c17] text-[#d7e6de] shadow-sm">
+    <div className="code-ide w-full max-w-full min-w-0 overflow-hidden rounded-xl border border-[#1d3a30] bg-[#0e1c17] text-[#d7e6de] shadow-sm">
       {/* Title bar, like an editor tab */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1d3a30] bg-[#132721] px-3 py-2">
         <span className="inline-flex items-center gap-2 rounded-md bg-[#0e1c17] px-3 py-1 font-mono text-[13px]">

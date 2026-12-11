@@ -90,7 +90,7 @@ async function Dashboard({ lang }: { lang: Locale }) {
         </Link>
       )}
 
-      <ul className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {(blueprints ?? []).map((b) => {
           const titles = b.title as Record<string, string>;
           const title = titles?.[lang] || titles?.[b.original_lang] || b.slug;

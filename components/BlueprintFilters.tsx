@@ -37,7 +37,7 @@ export function BlueprintFilters({ blueprints, lang }: { blueprints: Blueprint[]
 
   return (
     <>
-      <form className="card grid gap-4 p-5 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
+      <form className="card grid grid-cols-1 gap-4 p-5 sm:grid-cols-3" onSubmit={(e) => e.preventDefault()}>
         <Select label={t.medium} value={medium} onChange={(v) => update("medium", v)}>
           <option value="">{t.allMedia}</option>
           {MEDIA.map((m) => (
@@ -76,7 +76,7 @@ export function BlueprintFilters({ blueprints, lang }: { blueprints: Blueprint[]
       </div>
 
       {results.length > 0 ? (
-        <ul className="mt-4 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-4 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {results.map((b) => (
             <BlueprintCard key={b.slug} b={b} lang={lang} />
           ))}

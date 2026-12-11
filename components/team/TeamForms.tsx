@@ -191,7 +191,7 @@ export function DetailsForm({ lang, v }: { lang: Locale; v: DetailsValues }) {
   const [state, action, pending] = useActionState(saveDetails, {});
   const [dirty, setDirty] = useState(false);
   return (
-    <form onSubmit={submitKeeping(action, setDirty)} onInput={() => setDirty(true)} className="mt-5 grid gap-5 sm:grid-cols-2">
+    <form onSubmit={submitKeeping(action, setDirty)} onInput={() => setDirty(true)} className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="blueprintId" value={v.id} />
       <input type="hidden" name="slug" value={v.slug} />
@@ -285,7 +285,7 @@ export function ReviewForm({
   const [state, action, pending] = useActionState(saveReview, {});
   const [dirty, setDirty] = useState(false);
   return (
-    <form action={action} onInput={() => setDirty(true)} onSubmit={() => setDirty(false)} className="mt-5 grid gap-4 sm:grid-cols-[1fr_12rem]">
+    <form action={action} onInput={() => setDirty(true)} onSubmit={() => setDirty(false)} className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
       <input type="hidden" name="lang" value={lang} />
       <input type="hidden" name="blueprintId" value={id} />
       <input type="hidden" name="slug" value={slug} />
@@ -304,7 +304,7 @@ export function NewBlueprintForm({ lang }: { lang: Locale }) {
   const t = dict.team;
   const [state, action, pending] = useActionState(createBlueprint, {});
   return (
-    <form action={action} className="grid gap-4 sm:grid-cols-[1fr_12rem_auto] sm:items-end">
+    <form action={action} className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end">
       <input type="hidden" name="lang" value={lang} />
       <Text label={t.newTitleLabel} name="title" placeholder={t.newTitlePlaceholder} />
       <div>

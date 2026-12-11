@@ -19,7 +19,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <section className="hero-bg text-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1.15fr_1fr]">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div>
             <h1 className="display text-4xl font-bold sm:text-5xl lg:text-6xl">
               {t.home.heroTitle}
@@ -54,7 +54,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <p className="mt-2 max-w-[60ch] text-ink-soft">
           {t.home.mediaText}
         </p>
-        <ul className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {MEDIA.map((m) => {
             const Icon = MEDIUM_ICONS[m.id];
             const count = blueprints.filter((b) => b.medium === m.id).length;
@@ -84,7 +84,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         <p className="mt-2 max-w-[60ch] text-ink-soft">
           {t.home.sectionsText}
         </p>
-        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {SECTIONS.map((s) => {
             const Icon = SECTION_ICONS[s.type];
             const isSafety = s.type === "limitations_safety";
@@ -114,7 +114,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             {t.home.seeAll}
           </Link>
         </div>
-        <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {blueprints.map((b) => (
             <BlueprintCard key={b.slug} b={b} lang={lang} />
           ))}

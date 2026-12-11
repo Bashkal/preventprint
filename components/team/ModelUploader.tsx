@@ -157,7 +157,7 @@ export function ModelUploader({ lang, blueprintId, slug, sectionType, models, ca
           <p className="mt-1 text-sm text-ink-soft">
             {acceptsGlb ? t.glbHelp : t.stlHelp}
           </p>
-          <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_11rem]">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_11rem]">
             <div>
               <label htmlFor={`${sectionType}-stl`} className="block text-sm font-semibold">
                 {acceptsGlb ? t.fileGlb : t.fileStl}
@@ -198,7 +198,7 @@ export function ModelUploader({ lang, blueprintId, slug, sectionType, models, ca
           {busy === "converting" && <p className="mt-4 text-sm text-ink-soft">{isGlb ? t.opening : t.converting}</p>}
 
           {converted && (
-            <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_16rem]">
+            <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
               <ModelViewer src={converted.url} alt={title || t.preview} className="h-72" loadingText={loadingText} />
               <div className="space-y-3 text-sm">
                 <div>

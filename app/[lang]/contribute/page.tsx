@@ -20,10 +20,10 @@ export default async function ContributePage({ params }: PageProps<"/[lang]/cont
       <h1 className="display text-3xl font-bold sm:text-4xl">{t.title}</h1>
       <p className="mt-2 max-w-[60ch] text-ink-soft">{t.intro}</p>
 
-      <div className="mt-10 grid gap-12 md:grid-cols-[1fr_20rem]">
+      <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[minmax(0,1fr)_20rem]">
         <ol className="space-y-8">
           {t.steps.map((s, i) => (
-            <li key={s.title} className="grid grid-cols-[2rem_1fr] gap-3">
+            <li key={s.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
               <span className="display text-2xl font-bold text-leaf">{i + 1}</span>
               <div>
                 <h2 className="text-lg font-semibold">{s.title}</h2>

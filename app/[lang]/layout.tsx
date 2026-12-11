@@ -66,7 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         </header>
         <main className="flex-1">{children}</main>
         <footer className="mt-16 border-t border-rule">
-          <div className="mx-auto grid max-w-7xl gap-2 px-4 py-8 text-sm text-ink-soft sm:px-6 md:grid-cols-2">
+          <div className="mx-auto grid grid-cols-1 max-w-7xl gap-2 px-4 py-8 text-sm text-ink-soft sm:px-6 md:grid-cols-2">
             <p>{t.footer.about}</p>
             <p className="md:text-right">
               {t.footer.openSource}{" "}

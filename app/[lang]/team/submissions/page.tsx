@@ -130,7 +130,7 @@ async function Submissions({ params, searchParams }: PageProps<"/[lang]/team/sub
                   </span>
                 </summary>
 
-                <dl className="mt-5 grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-2">
+                <dl className="mt-5 grid grid-cols-1 gap-x-6 gap-y-3 text-[15px] sm:grid-cols-2">
                   <Meta label={t.summary} wide>{c.summary || "–"}</Meta>
                   <Meta label={t.settings}>{(c.settings ?? []).map((s) => settingName(s, lang)).join(", ") || "–"}</Meta>
                   <Meta label={t.cost}>{c.cost_try != null ? formatCost(c.cost_try, lang) : "–"}</Meta>

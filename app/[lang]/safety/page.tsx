@@ -64,9 +64,9 @@ export default async function SafetyPage({ params }: PageProps<"/[lang]/safety">
         <h2 id="principles" className="text-2xl font-bold">
           {t.principlesTitle}
         </h2>
-        <ol className="mt-6 grid max-w-5xl gap-x-10 gap-y-7 md:grid-cols-2">
+        <ol className="mt-6 grid grid-cols-1 max-w-5xl gap-x-10 gap-y-7 md:grid-cols-2">
           {t.rules.map((r, i) => (
-            <li key={r.title} className="grid grid-cols-[2rem_1fr] gap-3">
+            <li key={r.title} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-3">
               <span className="display text-2xl font-bold text-leaf">{i + 1}</span>
               <div>
                 <h3 className="text-lg font-semibold">{r.title}</h3>
@@ -82,7 +82,7 @@ export default async function SafetyPage({ params }: PageProps<"/[lang]/safety">
         <h2 id="types" className="text-2xl font-bold">
           {t.typesTitle}
         </h2>
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
+        <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
           {SAFETY_TYPES.map((type) => {
             const Icon = ICONS[type];
             const c = t.types[type];

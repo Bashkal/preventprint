@@ -174,7 +174,7 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
   }
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form
         key={`${state.attempt}-${draft?.version ?? 0}`}
         ref={formRef}
@@ -244,7 +244,7 @@ export function SubmissionForm({ lang }: { lang: Locale }) {
             ))}
           </ChoiceGroup>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <Field id="cost" label={t.cost} hint={t.costHint} error={errors.cost}>
               <input
                 id="cost"

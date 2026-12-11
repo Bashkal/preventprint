@@ -129,7 +129,7 @@ export function AppFilesUploader({ lang, blueprintId, slug, files, canEdit }: Pr
       )}
 
       {canEdit && (
-        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <div className="mt-5 grid grid-cols-1 gap-5 lg:grid-cols-2">
           {/* Image or code file */}
           <div className="rounded-xl border border-dashed border-rule bg-bg p-5">
             <p className="font-semibold">{t.addFile}</p>

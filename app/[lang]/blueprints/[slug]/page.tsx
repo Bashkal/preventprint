@@ -82,7 +82,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
     <article>
       {/* Hero */}
       <header className="hero-bg text-white">
-        <div className="mx-auto grid max-w-7xl items-center gap-8 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[1.2fr_1fr]">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-8 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <div className="flex flex-wrap items-center gap-4">
               <Link href={href(lang, "/blueprints")} className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white">
@@ -148,9 +148,9 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
         </ul>
       </nav>
 
-      <div className="mx-auto mt-8 grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[1fr_22rem]">
+      <div className="mx-auto mt-8 grid grid-cols-1 max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Sections */}
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {SECTIONS.map((s) => {
             const Icon = SECTION_ICONS[s.type];
             const body = b.sections[s.type];
