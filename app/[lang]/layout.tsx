@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Leaf } from "lucide-react";
+import { Analytics } from "@vercel/analytics/next";
 import { AccountMenu, SignInLinks } from "@/components/AccountMenu";
 import { LanguageSwitch, LanguageSwitchFallback } from "@/components/LanguageSwitch";
 import { LOCALES, getDictionary, hasLocale, href } from "@/lib/i18n";
@@ -75,6 +76,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
             </p>
           </div>
         </footer>
+        {/* Vercel Web Analytics: page views only, no cookies */}
+        <Analytics />
       </body>
     </html>
   );
