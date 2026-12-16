@@ -519,7 +519,7 @@ export const en = {
     none: "No files yet.",
     addFile: "Add an image or a code file",
     fileHelp: "Images: PNG, JPG, WEBP (up to 10 MB). Code: .ino, .cpp, .h, .c, .py, .json, .txt (up to 200 KB).",
-    kinds: { image: "Image", code: "Code", wokwi: "Wokwi simulation" },
+    kinds: { image: "Image", code: "Code", wokwi: "Wokwi simulation", tool: "Interactive tool" },
     name: "Name",
     namePlaceholder: "e.g. Wiring diagram",
     nameNeeded: "Give it a name.",
@@ -542,6 +542,14 @@ export const en = {
     wokwiField: "Link or embed code",
     wokwiAdd: "Add simulation",
     wokwiBad: "This is not a Wokwi project link or embed code.",
+    toolTitle: "Interactive tool",
+    toolHelp:
+      "Tools are single-file pages kept in the site's code (public/tools/). Pick one; it runs inside the page, with \"Open full screen\" and \"Download\" buttons below it. A new tool is added to the code by the site maintainer.",
+    toolField: "Tool",
+    toolPlaceholder: "e.g. Cupboard sheet",
+    toolAdd: "Add tool",
+    toolBad: "This tool is not on the site.",
+    toolNone: "No tools on the site yet.",
   },
   files: {
     tabs: "Files",
@@ -553,6 +561,9 @@ export const en = {
     codeUnavailable: "The code could not be loaded. Use the download button.",
     openWokwi: "Open in Wokwi",
     wokwiNote: "Runs in the browser, no hardware needed. Press the green play button to start.",
+    openTool: "Open full screen",
+    downloadTool: "Download (works offline)",
+    toolNote: "Runs in your browser; nothing you type is sent anywhere.",
   },
   uploader: {
     title: "3D models",

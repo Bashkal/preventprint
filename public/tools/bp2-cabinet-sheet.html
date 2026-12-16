@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PreventPrint – Cleaning cupboard sheet</title>
+<!--
+  PreventPrint Blueprint 2 – Cleaning products cabinet: A4 sheet + mixing check.
+  Single file, works offline. All text and rules are in DATA below.
+  Compartment layout from project-docs/bp2-cabinet.md (Fatma Killik's incompatibility table).
+  REVIEWED = false until Fatma Killik has checked the health texts (mixing results, emergency advice).
+-->
+<style>
+  :root { --ink:#1b2a22; --muted:#5b6b62; --line:#cfd8d2; --green:#1f5e3b; --bg:#f6f8f6;
+          --danger:#b42318; --dangerbg:#fdecea; --warn:#8a5a00; --warnbg:#fff4d6; --ok:#1f5e3b; --okbg:#e7f3ec; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--green); color:#fff; padding:14px 20px; display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .langs button { background:transparent; color:#fff; border:1px solid #fff8; border-radius:6px; padding:4px 10px; cursor:pointer; font:inherit; }
+  header .langs button[aria-pressed="true"] { background:#fff; color:var(--green); }
+  main { max-width:1000px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; min-width:0; }
+  .card h2 { font-size:16px; margin:0 0 10px; }
+  .draft { background:var(--warnbg); color:var(--warn); border:1px solid #f0d58a; border-radius:8px; padding:8px 12px; font-size:14px; }
+  label { font-size:13px; color:var(--muted); display:block; margin-bottom:4px; }
+  input, select { font:inherit; padding:7px 9px; border:1px solid var(--line); border-radius:6px; width:100%; background:#fff; color:var(--ink); }
+  button.primary, button.ghost { font:inherit; border-radius:6px; padding:8px 14px; cursor:pointer; }
+  button.primary { background:var(--green); color:#fff; border:0; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+  .row { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,2fr) auto; gap:8px; align-items:end; }
+  .hint { font-size:13px; margin-top:6px; min-height:1.2em; color:var(--warn); }
+  .list { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:6px; }
+  .list li { display:flex; gap:8px; align-items:center; border:1px solid var(--line); border-radius:6px; padding:6px 8px; }
+  .list li .tag { font-weight:700; min-width:1.6em; text-align:center; border-radius:4px; background:var(--okbg); color:var(--ok); }
+  .list li .tag.x { background:var(--dangerbg); color:var(--danger); }
+  .list li span.name { flex:1; min-width:0; overflow-wrap:anywhere; }
+  .list li button { border:0; background:none; color:var(--muted); cursor:pointer; font-size:18px; line-height:1; }
+  .mix { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); gap:8px; align-items:end; }
+  .mix .plus { padding-bottom:8px; font-weight:700; }
+  .result { margin-top:12px; border-radius:8px; padding:10px 12px; display:none; }
+  .result.show { display:block; }
+  .result.danger { background:var(--dangerbg); color:var(--danger); border:1px solid #f3b8b2; }
+  .result.caution { background:var(--warnbg); color:var(--warn); border:1px solid #f0d58a; }
+  .result.same { background:var(--okbg); color:var(--ok); border:1px solid #b9dcc7; }
+  .result strong { display:block; margin-bottom:4px; }
+  .actions { display:flex; gap:8px; flex-wrap:wrap; }
+
+  /* A4 sheet (preview on screen, printed as is) */
+  .sheet-wrap { overflow:auto; }
+  .sheet { width:210mm; min-height:297mm; margin:0 auto; background:#fff; color:#000; padding:12mm; border:1px solid var(--line);
+           display:flex; flex-direction:column; gap:5mm; font-size:10.5pt; }
+  .sheet h3 { margin:0; font-size:17pt; }
+  .sheet .sub { color:#333; font-size:10pt; }
+  .cab { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:2.5mm; border:1.2mm solid #000; padding:2.5mm; }
+  .cell { border:0.4mm solid #000; min-height:44mm; padding:2.5mm; display:flex; flex-direction:column; gap:1mm; }
+  .cell .letter { font-size:22pt; font-weight:800; line-height:1; }
+  .cell .cname { font-weight:700; font-size:10pt; }
+  .cell .cex { font-size:8.5pt; color:#333; }
+  .cell ul { margin:1mm 0 0; padding-left:4.5mm; font-size:10pt; }
+  .cell.empty ul { color:#777; font-style:italic; list-style:none; padding-left:0; }
+  .rules { border:0.4mm solid #000; padding:3mm; }
+  .rules h4, .never h4, .sos h4 { margin:0 0 1.5mm; font-size:11pt; }
+  .rules ul, .never ul { margin:0; padding-left:5mm; }
+  .never { border:0.8mm solid #000; padding:3mm; background:#f2f2f2; }
+  .outside { border:0.4mm dashed #000; padding:3mm; }
+  .sos { border:0.4mm solid #000; padding:3mm; }
+  .sos .nums { display:flex; gap:8mm; font-size:13pt; font-weight:800; }
+  .sheet .foot { margin-top:auto; font-size:8pt; color:#444; display:flex; justify-content:space-between; gap:4mm; }
+
+  @media (max-width:640px){ .row { grid-template-columns:1fr; } .mix { grid-template-columns:1fr; } .mix .plus { padding:0; text-align:center; } }
+  @page { size:A4 portrait; margin:0; }
+  @media print {
+    body { background:#fff; }
+    header, .no-print { display:none !important; }
+    main { padding:0; max-width:none; display:block; }
+    .card.sheet-card { border:0; padding:0; }
+    .sheet-card h2 { display:none; }
+    .sheet { border:0; margin:0; width:210mm; min-height:0; gap:4mm; }
+    .never, .rules, .outside, .sos, .cab { break-inside:avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="t-title"></h1>
+  <div class="langs" role="group" aria-label="Language">
+    <button type="button" data-lang="en">EN</button>
+    <button type="button" data-lang="tr">TR</button>
+  </div>
+</header>
+
+<main>
+  <p class="draft no-print" id="t-draft" hidden></p>
+
+  <section class="card no-print">
+    <h2 id="t-add-h"></h2>
+    <p id="t-add-p" style="margin:0 0 10px;color:var(--muted)"></p>
+    <form id="add" class="row" autocomplete="off">
+      <div><label for="pname" id="t-name"></label><input id="pname" maxlength="60" required></div>
+      <div><label for="pcat" id="t-cat"></label><select id="pcat" required></select></div>
+      <button class="primary" type="submit" id="t-add"></button>
+    </form>
+    <div class="hint" id="hint" aria-live="polite"></div>
+    <ul class="list" id="list"></ul>
+  </section>
+
+  <section class="card no-print">
+    <h2 id="t-mix-h"></h2>
+    <p id="t-mix-p" style="margin:0 0 10px;color:var(--muted)"></p>
+    <div class="mix">
+      <div><label for="m1" id="t-m1"></label><select id="m1"></select></div>
+      <div class="plus">+</div>
+      <div><label for="m2" id="t-m2"></label><select id="m2"></select></div>
+    </div>
+    <div class="result" id="result" aria-live="polite"></div>
+  </section>
+
+  <section class="card sheet-card">
+    <h2 id="t-sheet-h"></h2>
+    <div class="actions no-print" style="margin-bottom:12px">
+      <button class="primary" type="button" id="print"></button>
+      <button class="ghost" type="button" id="clear"></button>
+    </div>
+    <div class="sheet-wrap"><div class="sheet" id="sheet"></div></div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const REVIEWED = false; // set to true after Fatma Killik has checked the health texts
+
+const DATA = {
+  // Layout follows the cabinet: upper row A D B, lower row E F C (front view).
+  layout: [["A","D","B"],["E","F","C"]],
+  cats: {
+    A: { en:"Bleach / hypochlorite", tr:"Çamaşır suyu / hipoklorit",
+         ex:{ en:"bleach, chlorine cleaners, chlorine mould remover", tr:"çamaşır suyu, klorlu temizleyiciler, klorlu küf giderici" } },
+    B: { en:"Acids", tr:"Asitler",
+         ex:{ en:"limescale remover, acid toilet cleaner, vinegar", tr:"kireç sökücü, asitli tuvalet temizleyici, sirke" } },
+    C: { en:"Ammonia-based, glass cleaners", tr:"Amonyaklı, cam temizleyiciler",
+         ex:{ en:"glass cleaner, ammonia cleaner", tr:"cam temizleyici, amonyaklı temizleyici" } },
+    D: { en:"General cleaners (no bleach, acid or ammonia)", tr:"Genel temizleyiciler (çamaşır suyu, asit veya amonyak içermez)",
+         ex:{ en:"surface cleaner, floor cleaner, cream cleaner", tr:"yüzey temizleyici, yer temizleyici, krem temizleyici" } },
+    E: { en:"Drain openers / caustic", tr:"Lavabo açıcılar / kostik",
+         ex:{ en:"drain opener, caustic soda, caustic oven cleaner", tr:"lavabo açıcı, kostik soda, kostikli fırın temizleyici" } },
+    F: { en:"Laundry and dish detergents", tr:"Çamaşır ve bulaşık deterjanları",
+         ex:{ en:"laundry detergent, fabric softener, dishwasher tablets, washing-up liquid", tr:"çamaşır deterjanı, yumuşatıcı, bulaşık makinesi tableti, bulaşık deterjanı" } },
+    X: { en:"Not in this cabinet: flammables and aerosols", tr:"Bu dolaba konmaz: yanıcılar ve aerosol spreyler",
+         ex:{ en:"spray cans, alcohol, cologne, thinner, acetone, solvents", tr:"sprey kutuları, alkol, kolonya, tiner, aseton, çözücüler" } },
+  },
+  // Suggestions from the product name (lowercase match). Only clear cases; the user always confirms.
+  keywords: [
+    ["A", ["çamaşır suyu","camasir suyu","bleach","hipoklorit","hypochlorite","klorlu","chlorine"]],
+    ["X", ["aerosol","sprey kutu","spray can","alkol","alcohol","kolonya","cologne","tiner","thinner","aseton","acetone","solvent","çözücü","neft","benzin","lighter fluid"]],
+    ["E", ["lavabo açıcı","lavabo acici","gider açıcı","gider acici","drain","kostik","caustic","sud kostik"]],
+    ["B", ["kireç","kirec","limescale","descal","sirke","vinegar","asit","acid","tuz ruhu"]],
+    ["C", ["amonyak","ammonia","cam temiz","glass"]],
+    ["F", ["çamaşır deterjan","camasir deterjan","laundry","yumuşatıcı","yumusatici","softener","bulaşık","bulasik","dish","tablet"]],
+    ["D", ["yüzey","yuzey","surface","yer temiz","floor","krem","cream","sabun","soap"]],
+  ],
+  // Names that can belong to more than one group: ask the user to read the label.
+  ambiguous: [
+    [["tuvalet","toilet","wc","klozet"], "AB"],
+    [["küf","kuf","mould","mold"], "AD"],
+    [["fırın","firin","oven"], "ED"],
+    [["çok amaçlı","cok amacli","multi"], "AD"],
+    [["banyo","bathroom"], "ABD"],
+  ],
+  // Mixing results by pair of groups (sorted letters). Anything not listed = caution (still never mix).
+  danger: {
+    AB: { en:"Never mix. Bleach with an acid releases chlorine gas, which harms the eyes and lungs.",
+          tr:"Asla karıştırmayın. Çamaşır suyu asitle karışınca klor gazı çıkar; gözlere ve akciğerlere zarar verir." },
+    AC: { en:"Never mix. Bleach with ammonia releases chloramine gases, which harm the lungs.",
+          tr:"Asla karıştırmayın. Çamaşır suyu amonyakla karışınca kloramin gazları çıkar; akciğerlere zarar verir." },
+    BE: { en:"Never mix. An acid with a caustic drain opener reacts strongly, gets hot and can spatter.",
+          tr:"Asla karıştırmayın. Asit ile kostik lavabo açıcı şiddetli tepkimeye girer, ısınır ve sıçrayabilir." },
+  },
+};
+
+const UI = {
+  en: {
+    title:"PreventPrint – Cleaning cupboard sheet",
+    draft:"Draft: the health texts on this page have not yet been checked by our health reviewer. Always read the product label first.",
+    addH:"1. Your products", addP:"Type each product and choose its group from the label. The sheet below updates as you go.",
+    name:"Product name", cat:"Group (check the label)", choose:"Choose…", add:"Add",
+    suggest:(c)=>`Suggested group: ${c}. Check the label before you confirm.`,
+    amb:(list)=>`This kind of product can be in different groups (${list}). Read the label: does it contain bleach/chlorine, acid or caustic?`,
+    empty:"No products yet.", remove:"Remove",
+    mixH:"2. Can these two be mixed?", mixP:"Pick two products or groups. Cleaning products should never be mixed; this shows why some pairs are especially dangerous.",
+    m1:"First", m2:"Second", groups:"Groups", yours:"Your products",
+    dangerT:"Dangerous", cautionT:"Do not mix",
+    caution:"No specific reaction is listed for this pair here, but do not mix cleaning products. Use one, rinse with water and ventilate, then use the other.",
+    sameT:"Same group", same:"These are in the same group and can be stored together. Still do not mix two products: use one at a time.",
+    outT:"Not for this cabinet", out:"Flammables and aerosols are stored elsewhere: cool, away from heat and flames, out of children's reach. Do not mix them with cleaning products.",
+    apart:(a,b)=>`In the cabinet they are kept apart: ${a} and ${b}.`,
+    ifMixed:"If it has happened: leave the room, open windows and doors, and call 114 (Poison information) or 112.",
+    sheetH:"3. Sheet for the door pocket (A4)", print:"Print A4 sheet", clear:"Clear my list", clearQ:"Remove all products from the list?",
+    sTitle:"Cleaning products cabinet", sSub:"Which product goes where. Keep every product in its original container with its label.",
+    pos:{ A:"upper left", D:"upper middle", B:"upper right", E:"lower left", F:"lower middle", C:"lower right" },
+    nothing:"(empty)",
+    rulesH:"Storage rules",
+    rules:["Put each product back in its own compartment, on the spill tray.","Keep doors closed and locked; children must not reach this cabinet.","Do not pour products into other bottles (e.g. water or juice bottles).","Wear gloves; ventilate the room while cleaning."],
+    neverH:"Never mix",
+    never:["Bleach (A) + acid (B) → chlorine gas","Bleach (A) + ammonia (C) → chloramine gas","Acid (B) + drain opener (E) → heat, spatter","Use one product at a time; rinse with water before the next."],
+    outsideH:"Not in this cabinet", outside:"Spray cans, alcohol, cologne, thinner, acetone: store separately, cool, away from heat.",
+    sosH:"Emergency", sos1:"112 Emergency", sos2:"114 Poison information",
+    sosP:"Swallowed, splashed in the eyes or breathed in: call. Rinse eyes/skin with plenty of water. Have the product label ready.",
+    foot:(d)=>`PreventPrint · Blueprint 2 · printed ${d}`, footDraft:"Draft – health text not yet reviewed",
+  },
+  tr: {
+    title:"PreventPrint – Temizlik dolabı sayfası",
+    draft:"Taslak: bu sayfadaki sağlık metinleri henüz sağlık sorumlumuz tarafından kontrol edilmedi. Her zaman önce ürün etiketini okuyun.",
+    addH:"1. Ürünleriniz", addP:"Her ürünü yazın ve etiketine bakarak grubunu seçin. Aşağıdaki sayfa siz ekledikçe güncellenir.",
+    name:"Ürün adı", cat:"Grup (etikete bakın)", choose:"Seçin…", add:"Ekle",
+    suggest:(c)=>`Önerilen grup: ${c}. Onaylamadan önce etikete bakın.`,
+    amb:(list)=>`Bu tür ürünler farklı gruplarda olabilir (${list}). Etiketi okuyun: çamaşır suyu/klor, asit veya kostik içeriyor mu?`,
+    empty:"Henüz ürün yok.", remove:"Kaldır",
+    mixH:"2. Bu ikisi karıştırılabilir mi?", mixP:"İki ürün veya grup seçin. Temizlik ürünleri asla karıştırılmamalı; burada bazı çiftlerin neden özellikle tehlikeli olduğunu görürsünüz.",
+    m1:"Birinci", m2:"İkinci", groups:"Gruplar", yours:"Ürünleriniz",
+    dangerT:"Tehlikeli", cautionT:"Karıştırmayın",
+    caution:"Bu çift için burada özel bir tepkime listelenmedi, ama temizlik ürünlerini karıştırmayın. Birini kullanın, suyla durulayın ve havalandırın, sonra diğerini kullanın.",
+    sameT:"Aynı grup", same:"Bunlar aynı grupta, birlikte saklanabilir. Yine de iki ürünü karıştırmayın: tek tek kullanın.",
+    outT:"Bu dolaba konmaz", out:"Yanıcılar ve aerosol spreyler başka yerde saklanır: serin, ısı ve alevden uzak, çocukların ulaşamayacağı yerde. Temizlik ürünleriyle karıştırmayın.",
+    apart:(a,b)=>`Dolapta ayrı tutulurlar: ${a} ve ${b}.`,
+    ifMixed:"Olduysa: odadan çıkın, pencere ve kapıları açın, 114'ü (Ulusal Zehir Danışma Merkezi) veya 112'yi arayın.",
+    sheetH:"3. Kapı cebi için sayfa (A4)", print:"A4 sayfayı yazdır", clear:"Listemi temizle", clearQ:"Listedeki tüm ürünler silinsin mi?",
+    sTitle:"Temizlik ürünleri dolabı", sSub:"Hangi ürün nereye konur. Her ürünü etiketiyle birlikte kendi orijinal kabında saklayın.",
+    pos:{ A:"üst sol", D:"üst orta", B:"üst sağ", E:"alt sol", F:"alt orta", C:"alt sağ" },
+    nothing:"(boş)",
+    rulesH:"Saklama kuralları",
+    rules:["Her ürünü kendi bölmesine, damlama kabının içine geri koyun.","Kapıları kapalı ve kilitli tutun; çocuklar bu dolaba ulaşmamalı.","Ürünleri başka şişelere (ör. su veya meyve suyu şişesi) aktarmayın.","Eldiven takın; temizlik sırasında odayı havalandırın."],
+    neverH:"Asla karıştırmayın",
+    never:["Çamaşır suyu (A) + asit (B) → klor gazı","Çamaşır suyu (A) + amonyak (C) → kloramin gazı","Asit (B) + lavabo açıcı (E) → ısınma, sıçrama","Ürünleri tek tek kullanın; diğerinden önce suyla durulayın."],
+    outsideH:"Bu dolaba konmaz", outside:"Sprey kutuları, alkol, kolonya, tiner, aseton: ayrı, serin ve ısıdan uzak bir yerde saklayın.",
+    sosH:"Acil durum", sos1:"112 Acil", sos2:"114 Zehir Danışma",
+    sosP:"Yutulduysa, göze sıçradıysa veya solunduysa arayın. Göz/cildi bol suyla yıkayın. Ürün etiketini yanınızda bulundurun.",
+    foot:(d)=>`PreventPrint · Blueprint 2 · yazdırma ${d}`, footDraft:"Taslak – sağlık metni henüz kontrol edilmedi",
+  },
+};
+
+const STORE = "pp-bp2-products";
+// localStorage can be blocked (private mode, some file:// openings): the tool then works without saving.
+const ls = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* not saved */ } },
+};
+// Language: ?lang=tr|en (the site passes the page language), else the last choice, else the browser.
+const urlLang = new URLSearchParams(location.search).get("lang");
+let lang = (urlLang === "tr" || urlLang === "en") ? urlLang
+  : (ls.get("pp-lang") === "tr" || ls.get("pp-lang") === "en") ? ls.get("pp-lang")
+  : ((navigator.language || "").toLowerCase().startsWith("tr") ? "tr" : "en");
+let products = [];
+try { products = JSON.parse(ls.get(STORE) || "[]").filter(p => p && p.name && DATA.cats[p.cat]); } catch { products = []; }
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const t = () => UI[lang];
+const catLabel = (c) => c === "X" ? DATA.cats.X[lang] : `${c} – ${DATA.cats[c][lang]}`;
+const save = () => ls.set(STORE, JSON.stringify(products));
+
+function suggest(name) {
+  const n = name.toLowerCase();
+  for (const [words, groups] of DATA.ambiguous) if (words.some(w => n.includes(w))) return { amb: groups.split("") };
+  for (const [c, words] of DATA.keywords) if (words.some(w => n.includes(w))) return { cat: c };
+  return {};
+}
+
+function renderStatic() {
+  const u = t();
+  document.documentElement.lang = lang;
+  document.title = u.title;
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+  const set = { "t-title":u.title, "t-add-h":u.addH, "t-add-p":u.addP, "t-name":u.name, "t-cat":u.cat, "t-add":u.add,
+    "t-mix-h":u.mixH, "t-mix-p":u.mixP, "t-m1":u.m1, "t-m2":u.m2, "t-sheet-h":u.sheetH, "print":u.print, "clear":u.clear, "t-draft":u.draft };
+  for (const [id, txt] of Object.entries(set)) $(id).textContent = txt;
+  $("t-draft").hidden = REVIEWED;
+  const keep = $("pcat").value;
+  $("pcat").innerHTML = `<option value="">${esc(u.choose)}</option>` +
+    Object.keys(DATA.cats).map(c => `<option value="${c}">${esc(catLabel(c))}</option>`).join("");
+  $("pcat").value = keep;
+}
+
+function renderList() {
+  const u = t();
+  $("list").innerHTML = products.length ? products.map((p, i) =>
+    `<li><span class="tag ${p.cat === "X" ? "x" : ""}">${p.cat === "X" ? "!" : p.cat}</span><span class="name">${esc(p.name)}</span>` +
+    `<button type="button" data-i="${i}" aria-label="${esc(u.remove)}: ${esc(p.name)}">×</button></li>`).join("")
+    : `<li style="color:var(--muted)">${esc(u.empty)}</li>`;
+}
+
+function renderMixOptions() {
+  const u = t();
+  const groups = Object.keys(DATA.cats).map(c => `<option value="g:${c}">${esc(catLabel(c))}</option>`).join("");
+  const mine = products.map((p, i) => `<option value="p:${i}">${esc(p.name)} (${p.cat === "X" ? "!" : p.cat})</option>`).join("");
+  for (const id of ["m1", "m2"]) {
+    const keep = $(id).value;
+    $(id).innerHTML = `<option value="">${esc(u.choose)}</option>` +
+      (mine ? `<optgroup label="${esc(u.yours)}">${mine}</optgroup>` : "") +
+      `<optgroup label="${esc(u.groups)}">${groups}</optgroup>`;
+    if ([...$(id).options].some(o => o.value === keep)) $(id).value = keep;
+  }
+  renderMix();
+}
+
+function catOf(v) {
+  if (!v) return null;
+  const [k, x] = v.split(":");
+  return k === "g" ? x : (products[+x] ? products[+x].cat : null);
+}
+
+function renderMix() {
+  const u = t(), a = catOf($("m1").value), b = catOf($("m2").value), r = $("result");
+  if (!a || !b) { r.className = "result"; r.innerHTML = ""; return; }
+  let cls, title, body;
+  const key = [a, b].sort().join("");
+  if (a === "X" || b === "X") { cls = "caution"; title = u.outT; body = u.out; }
+  else if (DATA.danger[key]) {
+    cls = "danger"; title = u.dangerT;
+    body = DATA.danger[key][lang] + " " + u.apart(`${a} (${u.pos[a]})`, `${b} (${u.pos[b]})`) + "<br><br>" + esc(u.ifMixed);
+    r.className = "result show " + cls;
+    r.innerHTML = `<strong>${esc(title)}</strong>${body}`;
+    return;
+  }
+  else if (a === b) { cls = "same"; title = u.sameT; body = u.same; }
+  else { cls = "caution"; title = u.cautionT; body = u.caution; }
+  r.className = "result show " + cls;
+  r.innerHTML = `<strong>${esc(title)}</strong>${esc(body)}`;
+}
+
+function renderSheet() {
+  const u = t();
+  const date = new Date().toLocaleDateString(lang === "tr" ? "tr-TR" : "en-GB");
+  const cell = (c) => {
+    const items = products.filter(p => p.cat === c);
+    return `<div class="cell ${items.length ? "" : "empty"}"><div class="letter">${c}</div>` +
+      `<div class="cname">${esc(DATA.cats[c][lang])}</div><div class="cex">${esc(DATA.cats[c].ex[lang])}</div>` +
+      `<ul>${items.length ? items.map(p => `<li>${esc(p.name)}</li>`).join("") : `<li>${esc(u.nothing)}</li>`}</ul></div>`;
+  };
+  const out = products.filter(p => p.cat === "X");
+  $("sheet").innerHTML =
+    `<div><h3>${esc(u.sTitle)}</h3><div class="sub">${esc(u.sSub)}</div></div>` +
+    `<div class="cab">${DATA.layout.flat().map(cell).join("")}</div>` +
+    `<div class="never"><h4>⚠ ${esc(u.neverH)}</h4><ul>${u.never.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+    `<div class="rules"><h4>${esc(u.rulesH)}</h4><ul>${u.rules.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` +
+    `<div class="outside"><h4 style="margin:0 0 1.5mm;font-size:11pt">${esc(u.outsideH)}</h4>${esc(u.outside)}` +
+      (out.length ? `<div style="margin-top:1.5mm"><b>${out.map(p => esc(p.name)).join(", ")}</b></div>` : "") + `</div>` +
+    `<div class="sos"><h4>${esc(u.sosH)}</h4><div class="nums"><span>${esc(u.sos1)}</span><span>${esc(u.sos2)}</span></div>` +
+      `<div style="margin-top:1.5mm">${esc(u.sosP)}</div></div>` +
+    `<div class="foot"><span>${esc(u.foot(date))}</span><span>${REVIEWED ? "" : esc(u.footDraft)}</span></div>`;
+}
+
+function renderAll() { renderStatic(); renderList(); renderMixOptions(); renderSheet(); }
+
+$("pname").addEventListener("input", () => {
+  const u = t(), s = suggest($("pname").value);
+  if (s.amb) { $("hint").textContent = u.amb(s.amb.join(" / ")); $("pcat").value = ""; }
+  else if (s.cat) { $("hint").textContent = u.suggest(catLabel(s.cat)); $("pcat").value = s.cat; }
+  else $("hint").textContent = "";
+});
+
+$("add").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("pname").value.trim(), cat = $("pcat").value;
+  if (!name || !DATA.cats[cat]) return;
+  products.push({ name, cat }); save();
+  $("pname").value = ""; $("pcat").value = ""; $("hint").textContent = "";
+  renderList(); renderMixOptions(); renderSheet(); $("pname").focus();
+});
+
+$("list").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  products.splice(+b.dataset.i, 1); save();
+  $("m1").value = ""; $("m2").value = "";
+  renderList(); renderMixOptions(); renderSheet();
+});
+
+$("m1").addEventListener("change", renderMix);
+$("m2").addEventListener("change", renderMix);
+$("print").addEventListener("click", () => window.print());
+$("clear").addEventListener("click", () => {
+  if (!products.length || !confirm(t().clearQ)) return;
+  products = []; save(); $("m1").value = ""; $("m2").value = ""; renderAll();
+});
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => {
+  lang = b.dataset.lang; ls.set("pp-lang", lang); $("hint").textContent = ""; renderAll();
+}));
+
+renderAll();
+</script>
+</body>
+</html>

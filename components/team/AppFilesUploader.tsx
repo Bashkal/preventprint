@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Code2, Cpu, ExternalLink, Image as ImageIcon, Trash2, Upload } from "lucide-react";
+import { Code2, Cpu, ExternalLink, Image as ImageIcon, Trash2, Upload, Wrench } from "lucide-react";
 import {
   APP_FILE_ACCEPT,
   APP_FILE_TYPES,
   APP_LIMITS,
   APP_SECTION,
   MODELS_BUCKET,
+  SITE_TOOLS,
   extOf,
   storageName,
   wokwiProjectUrl,
@@ -16,14 +17,14 @@ import {
 } from "@/lib/models/shared";
 import { formatBytes } from "@/lib/models/format";
 import { createBrowserSupabase } from "@/lib/supabase/browser";
-import { addWokwi, deleteModel, registerAppFile } from "@/app/[lang]/team/models/actions";
+import { addTool, addWokwi, deleteModel, registerAppFile } from "@/app/[lang]/team/models/actions";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
-const ICONS = { image: ImageIcon, code: Code2, wokwi: Cpu };
+const ICONS = { image: ImageIcon, code: Code2, wokwi: Cpu, tool: Wrench };
 
 type Props = { lang: Locale; blueprintId: string; slug: string; files: AppFile[]; canEdit: boolean };
 
-/** Editor for the Application and code section: wiring images, code files, Wokwi simulation. */
+/** Editor for the Application and code section: wiring images, code files, Wokwi simulation, site tools. */
 export function AppFilesUploader({ lang, blueprintId, slug, files, canEdit }: Props) {
   const t = getDictionary(lang).appFiles;
   const router = useRouter();
@@ -33,7 +34,9 @@ export function AppFilesUploader({ lang, blueprintId, slug, files, canEdit }: Pr
   const [fileLang, setFileLang] = useState<"" | "en" | "tr">("");
   const [wokwiTitle, setWokwiTitle] = useState("");
   const [wokwiText, setWokwiText] = useState("");
-  const [busy, setBusy] = useState<"" | "file" | "wokwi">("");
+  const [toolFile, setToolFile] = useState("");
+  const [toolTitle, setToolTitle] = useState("");
+  const [busy, setBusy] = useState<"" | "file" | "wokwi" | "tool">("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -106,6 +109,25 @@ export function AppFilesUploader({ lang, blueprintId, slug, files, canEdit }: Pr
     if (!r.ok) return setError(r.error);
     setWokwiTitle("");
     setWokwiText("");
+    setNotice(t.added);
+    router.refresh();
+  }
+
+  function pickTool(file: string) {
+    setToolFile(file);
+    const tool = SITE_TOOLS.find((x) => x.file === file);
+    if (tool && !toolTitle) setToolTitle(tool.title[lang]);
+  }
+
+  async function saveTool() {
+    if (!toolTitle.trim()) return setError(t.nameNeeded);
+    setBusy("tool");
+    setError("");
+    const r = await addTool({ blueprintId, slug, title: toolTitle, file: toolFile, lang });
+    setBusy("");
+    if (!r.ok) return setError(r.error);
+    setToolFile("");
+    setToolTitle("");
     setNotice(t.added);
     router.refresh();
   }
@@ -219,6 +241,48 @@ export function AppFilesUploader({ lang, blueprintId, slug, files, canEdit }: Pr
               <Cpu className="h-4 w-4" aria-hidden="true" />
               {busy === "wokwi" ? t.uploading : t.wokwiAdd}
             </button>
+          </div>
+
+          {/* Site tool (public/tools/) */}
+          <div className="rounded-xl border border-dashed border-rule bg-bg p-5">
+            <p className="font-semibold">{t.toolTitle}</p>
+            <p className="mt-1 text-sm text-ink-soft">{t.toolHelp}</p>
+            {SITE_TOOLS.length === 0 ? (
+              <p className="mt-3 text-sm text-ink-soft">{t.toolNone}</p>
+            ) : (
+              <>
+                <label className="mt-3 block text-sm">
+                  <span className="font-semibold">{t.toolField}</span>
+                  <select value={toolFile} onChange={(e) => pickTool(e.target.value)} className="input mt-1.5">
+                    <option value="">…</option>
+                    {SITE_TOOLS.map((x) => (
+                      <option key={x.file} value={x.file}>
+                        {x.title[lang]} ({x.file})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="mt-3 block text-sm">
+                  <span className="font-semibold">{t.name}</span>
+                  <input
+                    value={toolTitle}
+                    onChange={(e) => setToolTitle(e.target.value)}
+                    maxLength={120}
+                    placeholder={t.toolPlaceholder}
+                    className="input mt-1.5"
+                  />
+                </label>
+                <button
+                  type="button"
+                  onClick={saveTool}
+                  disabled={busy !== "" || !toolFile}
+                  className="mt-3 inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 font-semibold text-white hover:bg-forest-2 disabled:opacity-60"
+                >
+                  <Wrench className="h-4 w-4" aria-hidden="true" />
+                  {busy === "tool" ? t.uploading : t.toolAdd}
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

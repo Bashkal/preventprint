@@ -1,16 +1,16 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { Check, Code2, Copy, Cpu, Download, ExternalLink, Image as ImageIcon } from "lucide-react";
+import { Check, Code2, Copy, Cpu, Download, ExternalLink, Image as ImageIcon, Maximize2, Wrench } from "lucide-react";
 import { formatBytes } from "@/lib/models/format";
-import { wokwiProjectUrl, type AppFile } from "@/lib/models/shared";
+import { toolUrlFor, wokwiProjectUrl, type AppFile } from "@/lib/models/shared";
 import { getDictionary, type Locale } from "@/lib/i18n";
 
-const ICONS = { image: ImageIcon, code: Code2, wokwi: Cpu };
+const ICONS = { image: ImageIcon, code: Code2, wokwi: Cpu, tool: Wrench };
 
 /**
  * Application and code files on the public page: wiring images, code in an editor-like view
- * (download gives the original file) and the Wokwi simulation. Several files: one tab each.
+ * (download gives the original file), the Wokwi simulation and the site's own tools. Several files: one tab each.
  */
 export function SectionFiles({ files, lang }: { files: AppFile[]; lang: Locale }) {
   const t = getDictionary(lang).files;
@@ -77,6 +77,7 @@ export function SectionFiles({ files, lang }: { files: AppFile[]; lang: Locale }
         {current.kind === "image" && <ImageFile file={current} lang={lang} showTitle={!multiple} />}
         {current.kind === "code" && <CodeFile key={current.id} file={current} lang={lang} />}
         {current.kind === "wokwi" && <WokwiFile file={current} lang={lang} />}
+        {current.kind === "tool" && <ToolFile file={current} lang={lang} />}
       </div>
     </div>
   );
@@ -199,6 +200,39 @@ function WokwiFile({ file, lang }: { file: AppFile; lang: Locale }) {
       <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
         <span>{t.wokwiNote}</span>
         {open}
+      </figcaption>
+    </figure>
+  );
+}
+
+function ToolFile({ file, lang }: { file: AppFile; lang: Locale }) {
+  const t = getDictionary(lang).files;
+  const src = toolUrlFor(file.url, lang);
+  // Our own page from public/tools/ (same site), so it may keep its list in localStorage and print itself
+  return (
+    <figure>
+      <iframe src={src} title={file.title} loading="lazy" className="h-[40rem] w-full rounded-xl border border-rule bg-white" />
+      <figcaption className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm text-ink-soft">
+        <span>{t.toolNote}</span>
+        <span className="flex flex-wrap gap-2">
+          <a
+            href={src}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-2"
+          >
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
+            {t.openTool}
+          </a>
+          <a
+            href={file.downloadUrl ?? file.url}
+            download={file.fileName ?? undefined}
+            className="inline-flex items-center gap-2 rounded-full border border-rule px-4 py-2 text-sm font-semibold text-forest hover:bg-mint"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {t.downloadTool}
+          </a>
+        </span>
       </figcaption>
     </figure>
   );

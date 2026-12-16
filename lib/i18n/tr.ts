@@ -520,7 +520,7 @@ export const tr: Dictionary = {
     none: "Henüz dosya yok.",
     addFile: "Görsel ya da kod dosyası ekle",
     fileHelp: "Görsel: PNG, JPG, WEBP (en fazla 10 MB). Kod: .ino, .cpp, .h, .c, .py, .json, .txt (en fazla 200 KB).",
-    kinds: { image: "Görsel", code: "Kod", wokwi: "Wokwi simülasyonu" },
+    kinds: { image: "Görsel", code: "Kod", wokwi: "Wokwi simülasyonu", tool: "Etkileşimli araç" },
     name: "Ad",
     namePlaceholder: "ör. Bağlantı şeması",
     nameNeeded: "Bir ad verin.",
@@ -543,6 +543,14 @@ export const tr: Dictionary = {
     wokwiField: "Bağlantı ya da embed kodu",
     wokwiAdd: "Simülasyonu ekle",
     wokwiBad: "Bu bir Wokwi proje bağlantısı ya da embed kodu değil.",
+    toolTitle: "Etkileşimli araç",
+    toolHelp:
+      "Araçlar sitenin kodunda (public/tools/) duran tek dosyalık sayfalardır. Birini seçin; sayfanın içinde çalışır, altında \"Tam ekran aç\" ve \"İndir\" düğmeleri olur. Yeni bir aracı koda siteyi yöneten kişi ekler.",
+    toolField: "Araç",
+    toolPlaceholder: "ör. Dolap sayfası",
+    toolAdd: "Aracı ekle",
+    toolBad: "Bu araç sitede yok.",
+    toolNone: "Sitede henüz araç yok.",
   },
   files: {
     tabs: "Dosyalar",
@@ -554,6 +562,9 @@ export const tr: Dictionary = {
     codeUnavailable: "Kod yüklenemedi. İndirme düğmesini kullanın.",
     openWokwi: "Wokwi'de aç",
     wokwiNote: "Tarayıcıda çalışır, donanım gerekmez. Başlatmak için yeşil oynat düğmesine basın.",
+    openTool: "Tam ekran aç",
+    downloadTool: "İndir (internetsiz çalışır)",
+    toolNote: "Tarayıcınızda çalışır; yazdıklarınız hiçbir yere gönderilmez.",
   },
   uploader: {
     title: "3B modeller",

@@ -11,6 +11,7 @@ import {
   extOf,
   keepsSourceStl,
   parseWokwi,
+  toolUrl,
 } from "@/lib/models/shared";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
@@ -148,6 +149,33 @@ export async function addWokwi(input: { blueprintId: string; slug: string; title
     title,
     url: parsed.url,
     embed: parsed.embed,
+  });
+  if (error) {
+    return { ok: false, error: /row-level security/i.test(error.message) ? d.uploader.errors.notYours : error.message };
+  }
+  updateTag("blueprints");
+  updateTag(`blueprint:${input.slug}`);
+  return { ok: true };
+}
+
+/** Adds one of the site's own tools (public/tools/, see SITE_TOOLS) to the Application and code section. */
+export async function addTool(input: { blueprintId: string; slug: string; title: string; file: string; lang?: Locale }): Promise<ModelResult> {
+  const ui = hasLocale(input.lang ?? "") ? input.lang! : "en";
+  const d = getDictionary(ui);
+  await requireViewer(ui);
+  const title = input.title.trim();
+  if (title.length < 1 || title.length > 120) return { ok: false, error: d.actions.modelName };
+  const url = toolUrl(input.file);
+  if (!url) return { ok: false, error: d.appFiles.toolBad };
+
+  const supabase = await createServerSupabase();
+  const { error } = await supabase.from("section_assets").insert({
+    blueprint_id: input.blueprintId,
+    section_type: APP_SECTION,
+    kind: "tool",
+    title,
+    url,
+    embed: true,
   });
   if (error) {
     return { ok: false, error: /row-level security/i.test(error.message) ? d.uploader.errors.notYours : error.message };

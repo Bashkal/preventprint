@@ -37,7 +37,7 @@ export type SectionModelRow = {
   embed?: boolean;
 };
 
-export type AssetKind = "model" | "image" | "code" | "wokwi";
+export type AssetKind = "model" | "image" | "code" | "wokwi" | "tool";
 
 export const isModelRow = (r: SectionModelRow) => (r.kind ?? "model") === "model";
 
@@ -123,15 +123,30 @@ export function parseWokwi(input: string): { url: string; embed: boolean } | nul
   return { url, embed: text.toLowerCase().includes("<iframe") || /embed/i.test(u.pathname + u.search) };
 }
 
+// Interactive tools: single-file HTML pages kept in the repo under public/tools/ and served by
+// Vercel (Supabase Storage serves .html as plain text, so tools cannot live there).
+// To add one: put the file in public/tools/, add it here, then pick it in the blueprint editor.
+export const SITE_TOOLS: { file: string; title: { en: string; tr: string } }[] = [
+  { file: "bp2-cabinet-sheet.html", title: { en: "Cupboard sheet and mixing check", tr: "Dolap sayfası ve karıştırma kontrolü" } },
+];
+
+/** Site address of a tool, or null if it is not one of SITE_TOOLS. */
+export function toolUrl(file: string): string | null {
+  return SITE_TOOLS.some((t) => t.file === file) ? `/tools/${file}` : null;
+}
+
+/** Tool address with the page language, so the tool opens in the same language. */
+export const toolUrlFor = (url: string, lang: "en" | "tr") => `${url}?lang=${lang}`;
+
 /** Wokwi project page for the "Open in Wokwi" button. */
 export const wokwiProjectUrl = (url: string) => `https://wokwi.com/projects/${/\/projects\/(\d+)/.exec(url)?.[1] ?? ""}`;
 
 export type AppFile = {
   id: string;
-  kind: "image" | "code" | "wokwi";
+  kind: "image" | "code" | "wokwi" | "tool";
   title: string;
   lang: "en" | "tr" | null;
-  /** Image or code address on Storage, or the Wokwi address */
+  /** Image or code address on Storage, the Wokwi address, or the tool address (/tools/…) */
   url: string;
   embed: boolean;
   downloadUrl: string | null;
@@ -146,7 +161,13 @@ export type AppFile = {
 
 export function toAppFile(row: SectionModelRow): AppFile | null {
   const kind = row.kind;
-  if (kind !== "image" && kind !== "code" && kind !== "wokwi") return null;
+  if (kind !== "image" && kind !== "code" && kind !== "wokwi" && kind !== "tool") return null;
+  if (kind === "tool") {
+    const url = row.url && toolUrl(row.url.replace(/^\/tools\//, ""));
+    if (!url) return null;
+    const fileName = url.split("/").pop()!;
+    return { id: row.id, kind, title: row.title, lang: row.lang ?? null, url, embed: true, downloadUrl: url, fileName, bytes: null };
+  }
   if (kind === "wokwi") {
     if (!row.url) return null;
     const embed = Boolean(row.embed);
@@ -169,6 +190,6 @@ export function toAppFile(row: SectionModelRow): AppFile | null {
   };
 }
 
-const KIND_ORDER = { image: 0, code: 1, wokwi: 2 };
-/** Wiring images first, then code, then the simulation; upload order within each kind. */
+const KIND_ORDER = { image: 0, code: 1, wokwi: 2, tool: 3 };
+/** Wiring images first, then code, then the simulation, then tools; upload order within each kind. */
 export const sortAppFiles = (files: AppFile[]) => [...files].sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
