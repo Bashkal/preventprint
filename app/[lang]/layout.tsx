@@ -8,6 +8,8 @@ import { AccountMenu, SignInLinks } from "@/components/AccountMenu";
 import { LanguageSwitch, LanguageSwitchFallback } from "@/components/LanguageSwitch";
 import { LOCALES, getDictionary, hasLocale, href } from "@/lib/i18n";
 import "@fontsource-variable/archivo/wdth.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import "@fontsource/ibm-plex-mono/600.css";
 import "../globals.css";
 
 export function generateStaticParams() {
@@ -39,17 +41,17 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
   return (
     <html lang={lang} className="h-full antialiased">
       <body className="min-h-full flex flex-col">
-        <header className="bg-forest text-white">
+        <header className="border-b border-rule bg-white">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-4 py-4 sm:px-6">
             <Link href={href(lang)} className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-leaf">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-logo text-white">
                 <Leaf className="h-5 w-5" aria-hidden="true" />
               </span>
               <span className="display text-xl font-bold">PreventPrint</span>
             </Link>
             <nav className="order-3 flex w-full flex-wrap gap-x-6 gap-y-1 text-[15px] sm:order-none sm:w-auto">
               {nav.map((n) => (
-                <Link key={n.path} href={href(lang, n.path)} className="text-white/80 hover:text-white">
+                <Link key={n.path} href={href(lang, n.path)} className="font-medium text-ink hover:text-leaf">
                   {n.label}
                 </Link>
               ))}

@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f3f7f4;
+  /* Site v2 (17 Dec): light pages, teal accent, drawing grid behind heroes. The logo keeps its own green. */
+  --bg: #f2f7f5;
   --card: #ffffff;
-  --ink: #12261d;
-  --ink-soft: #4b5f55;
-  --rule: #dce7e0;
-  --forest: #0e3b2c;
-  --forest-2: #15513c;
-  --leaf: #2f9e5b;
-  --leaf-bright: #7dd89b;
-  --mint: #e3f3e8;
-  --mint-strong: #bde8c9;
+  --ink: #14201c;
+  --ink-soft: #4f5f59;
+  --rule: #e0e7e4;
+  --forest: #0e6b5c;
+  --forest-2: #09493f;
+  --leaf: #0e6b5c;
+  --logo: #2f9e5b;
+  --grid-line: #dceae4;
+  --mint: #ddefe9;
+  --mint-strong: #bfe0d5;
   --safety: #e9a23b;
-  --safety-tint: #fdf3e2;
+  --safety-tint: #fff4dd;
 
   --air: #4f86c6;
   --water: #1f8a8a;
@@ -30,7 +32,7 @@
   --color-forest: var(--forest);
   --color-forest-2: var(--forest-2);
   --color-leaf: var(--leaf);
-  --color-leaf-bright: var(--leaf-bright);
+  --color-logo: var(--logo);
   --color-mint: var(--mint);
   --color-mint-strong: var(--mint-strong);
   --color-safety: var(--safety);
@@ -40,10 +42,11 @@
   --color-soil: var(--soil);
   --color-chemicals: var(--chemicals);
   --font-sans: "Archivo Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 }
 
 html {
-  background: var(--bg);
+  background: #ffffff;
   color: var(--ink);
 }
 
@@ -58,16 +61,18 @@ body {
 }
 
 .hero-bg {
-  background:
-    radial-gradient(ellipse 60% 80% at 85% 30%, rgba(125, 216, 155, 0.18), transparent 70%),
-    linear-gradient(135deg, var(--forest) 0%, var(--forest-2) 100%);
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 .card {
   background: var(--card);
   border: 1px solid var(--rule);
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgba(18, 38, 29, 0.04), 0 8px 24px -12px rgba(18, 38, 29, 0.12);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 2px rgba(20, 32, 28, 0.04);
 }
 
 :focus-visible {
@@ -104,7 +109,7 @@ body {
   border-color: var(--leaf);
   background: #fff;
   outline: none;
-  box-shadow: 0 0 0 3px rgba(47, 158, 91, 0.2);
+  box-shadow: 0 0 0 3px rgba(14, 107, 92, 0.2);
 }
 
 .input[aria-invalid="true"] {

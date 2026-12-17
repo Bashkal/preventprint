@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { notFound } from "next/navigation";
-import { MEDIA, SECTIONS } from "@/lib/blueprints";
+import { MEDIA } from "@/lib/blueprints";
 import { getDictionary, hasLocale, href } from "@/lib/i18n";
 import { getBlueprints } from "@/lib/data";
 import { DeviceIllustration } from "@/components/DeviceIllustration";
 import { BlueprintCard } from "@/components/BlueprintRow";
 import { CtaBand } from "@/components/CtaBand";
 import { mediumColor } from "@/components/MediumTag";
-import { MEDIUM_ICONS, SECTION_ICONS } from "@/components/icons";
+import { MEDIUM_ICONS } from "@/components/icons";
 
 export default async function Home({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -18,38 +18,36 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <section className="hero-bg text-white">
-        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section className="hero-bg border-b-2 border-forest">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 md:py-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div>
-            <h1 className="display text-4xl font-bold sm:text-5xl lg:text-6xl">
-              {t.home.heroTitle}
-            </h1>
-            <p className="mt-6 max-w-[52ch] text-lg text-white/85">
-              {t.home.heroText}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <h1 className="display text-4xl font-bold sm:text-5xl">{t.home.heroTitle}</h1>
+            <p className="mt-4 max-w-[56ch] text-lg text-ink-soft">{t.home.heroText}</p>
+            <div className="mt-6 flex flex-wrap gap-3">
               <Link
                 href={href(lang, "/blueprints")}
-                className="inline-flex items-center gap-2 rounded-full bg-mint-strong px-6 py-3 font-semibold text-forest hover:bg-white"
+                className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 font-semibold text-white hover:bg-forest-2"
               >
                 {t.home.browse}
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
                 href={href(lang, "/contribute")}
-                className="rounded-full px-6 py-3 font-semibold ring-1 ring-white/40 hover:bg-white/10"
+                className="rounded-full border-2 border-forest bg-white px-6 py-2.5 font-semibold text-forest hover:bg-mint"
               >
                 {t.home.share}
               </Link>
             </div>
           </div>
-          <div className="flex justify-center lg:justify-end">
-            <DeviceIllustration lang={lang} />
+          <div className="hidden justify-end lg:flex">
+            <div className="w-full max-w-sm">
+              <DeviceIllustration lang={lang} />
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 pt-14 sm:px-6">
+      <section className="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
         <h2 className="display text-2xl font-bold sm:text-3xl">{t.home.mediaTitle}</h2>
         <p className="mt-2 max-w-[60ch] text-ink-soft">
           {t.home.mediaText}
@@ -69,7 +67,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
                   </span>
                   <h3 className="mt-4 text-xl font-semibold group-hover:underline">{t.media[m.id].name}</h3>
                   <p className="mt-2 text-ink-soft">{t.media[m.id].line}</p>
-                  <p className="mt-4 text-sm font-semibold text-leaf">
+                  <p className="mt-4 font-mono text-xs font-semibold uppercase tracking-wider text-leaf">
                     {count === 0 ? t.home.noneYet : t.common.blueprints(count)}
                   </p>
                 </Link>
@@ -77,34 +75,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             );
           })}
         </ul>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">
-        <h2 className="display text-2xl font-bold sm:text-3xl">{t.home.sectionsTitle}</h2>
-        <p className="mt-2 max-w-[60ch] text-ink-soft">
-          {t.home.sectionsText}
-        </p>
-        <ol className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {SECTIONS.map((s) => {
-            const Icon = SECTION_ICONS[s.type];
-            const isSafety = s.type === "limitations_safety";
-            return (
-              <li key={s.type} className="card flex gap-4 p-5">
-                <span
-                  className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${
-                    isSafety ? "bg-safety-tint text-safety" : "bg-mint text-leaf"
-                  }`}
-                >
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="font-semibold">{t.sections[s.type].title}</h3>
-                  <p className="mt-1 text-ink-soft">{t.sections[s.type].line}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6">

@@ -57,9 +57,6 @@ export const en = {
     mediaText:
       "The library follows the four parts of UN Target 3.9: hazardous chemicals, and air, water and soil pollution.",
     noneYet: "No blueprints yet",
-    sectionsTitle: "Every blueprint, the same six parts",
-    sectionsText:
-      "Health, engineering, architecture and cost are written by people from each field, so you can compare solutions and see what each one leaves out.",
     worksTitle: "In the works this semester",
     seeAll: "See all blueprints",
   },

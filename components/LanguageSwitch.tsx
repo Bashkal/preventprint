@@ -9,7 +9,7 @@ export function LanguageSwitch({ lang, label }: { lang: Locale; label: string })
   const pathname = usePathname();
   const search = useSearchParams().toString();
   return (
-    <nav aria-label={label} className="flex items-center rounded-full bg-white/10 p-0.5 text-xs font-bold">
+    <nav aria-label={label} className="flex items-center rounded-full border border-rule p-0.5 text-xs font-bold">
       {LOCALES.map((l) => (
         <Link
           key={l}
@@ -18,7 +18,7 @@ export function LanguageSwitch({ lang, label }: { lang: Locale; label: string })
           lang={l}
           aria-current={l === lang ? "true" : undefined}
           className={`rounded-full px-2.5 py-1.5 uppercase ${
-            l === lang ? "bg-mint-strong text-forest" : "text-white/80 hover:text-white"
+            l === lang ? "bg-forest text-white" : "text-ink-soft hover:text-ink"
           }`}
         >
           {l}
@@ -31,9 +31,9 @@ export function LanguageSwitch({ lang, label }: { lang: Locale; label: string })
 /** Same links without the current query string; shown while the switch above loads. */
 export function LanguageSwitchFallback({ lang }: { lang: Locale }) {
   return (
-    <span className="flex items-center rounded-full bg-white/10 p-0.5 text-xs font-bold" aria-hidden="true">
+    <span className="flex items-center rounded-full border border-rule p-0.5 text-xs font-bold" aria-hidden="true">
       {LOCALES.map((l) => (
-        <span key={l} className={`rounded-full px-2.5 py-1.5 uppercase ${l === lang ? "bg-mint-strong text-forest" : "text-white/80"}`}>
+        <span key={l} className={`rounded-full px-2.5 py-1.5 uppercase ${l === lang ? "bg-forest text-white" : "text-ink-soft"}`}>
           {l}
         </span>
       ))}

@@ -51,12 +51,12 @@ function BlueprintPlaceholder() {
     <div aria-busy="true">
       <div className="hero-bg">
         <div className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6">
-          <div className="h-4 w-28 rounded bg-white/15" />
-          <div className="mt-8 h-12 w-full max-w-xl rounded-lg bg-white/15" />
-          <div className="mt-4 h-5 w-full max-w-lg rounded bg-white/10" />
+          <div className="h-4 w-28 rounded bg-mint" />
+          <div className="mt-8 h-12 w-full max-w-xl rounded-lg bg-mint" />
+          <div className="mt-4 h-5 w-full max-w-lg rounded bg-mint/70" />
           <div className="mt-8 flex gap-3">
-            <div className="h-14 w-40 rounded-full bg-white/10" />
-            <div className="h-14 w-36 rounded-full bg-white/10" />
+            <div className="h-14 w-40 rounded-full bg-mint/70" />
+            <div className="h-14 w-36 rounded-full bg-mint/70" />
           </div>
         </div>
       </div>
@@ -81,11 +81,11 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
   return (
     <article>
       {/* Hero */}
-      <header className="hero-bg text-white">
+      <header className="hero-bg border-b-2 border-forest">
         <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-8 px-4 pb-20 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <div>
             <div className="flex flex-wrap items-center gap-4">
-              <Link href={href(lang, "/blueprints")} className="inline-flex items-center gap-1.5 text-sm text-white/80 hover:text-white">
+              <Link href={href(lang, "/blueprints")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-leaf hover:underline">
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                 {t.blueprint.all}
               </Link>
@@ -93,7 +93,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
               {b.review && (
                 <a
                   href="#limitations_safety"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-sm font-semibold ring-1 ring-white/25 hover:bg-white/25"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-sm font-semibold text-forest ring-1 ring-mint-strong hover:bg-mint"
                 >
                   <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                   {t.blueprint.reviewed}
@@ -101,7 +101,7 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
               )}
             </div>
             <h1 className="display mt-6 max-w-[18ch] text-4xl font-bold sm:text-5xl lg:text-6xl">{b.title}</h1>
-            <p className="mt-4 max-w-[52ch] text-lg text-white/85">{b.summary}</p>
+            <p className="mt-4 max-w-[52ch] text-lg text-ink-soft">{b.summary}</p>
             <ul className="mt-8 flex flex-wrap gap-3">
               <HeroStat icon={<Coins className="h-5 w-5" />} value={formatCost(b.costTry, lang)} label={t.blueprint.partsCost} />
               <HeroStat
@@ -120,8 +120,8 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
             {b.slug === "classroom-ventilation-indicator" ? (
               <DeviceIllustration lang={lang} />
             ) : (
-              <div className="grid aspect-square w-56 place-items-center rounded-full bg-white/10 ring-1 ring-white/20 sm:w-72">
-                <MediumIcon className="h-28 w-28 text-leaf-bright" aria-hidden="true" strokeWidth={1.25} />
+              <div className="grid aspect-square w-56 place-items-center rounded-full bg-white ring-1 ring-rule sm:w-72">
+                <MediumIcon className="h-28 w-28 text-leaf" aria-hidden="true" strokeWidth={1.25} />
               </div>
             )}
           </div>
@@ -295,13 +295,13 @@ function SafetyLinks({ b, lang }: { b: Blueprint; lang: Locale }) {
 
 function HeroStat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
   return (
-    <li className="flex items-center gap-3 rounded-full bg-white/10 py-2 pl-3 pr-5 ring-1 ring-white/15">
-      <span className="grid h-9 w-9 place-items-center rounded-full bg-white/10" aria-hidden="true">
+    <li className="flex items-center gap-3 rounded-full bg-white py-2 pl-3 pr-5 ring-1 ring-rule">
+      <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-leaf" aria-hidden="true">
         {icon}
       </span>
       <span className="leading-tight">
         <span className="block font-semibold">{value}</span>
-        <span className="block text-sm text-white/70">{label}</span>
+        <span className="block font-mono text-xs uppercase tracking-wider text-ink-soft">{label}</span>
       </span>
     </li>
   );

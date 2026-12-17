@@ -24,7 +24,7 @@ export function MediumTag({ medium, lang }: { medium: Medium; lang: Locale }) {
   );
 }
 
-/** Solid pill used on the dark hero. */
+/** Solid pill used in the blueprint hero. */
 export function MediumBadge({ medium, lang }: { medium: Medium; lang: Locale }) {
   const Icon = MEDIUM_ICONS[medium];
   return (

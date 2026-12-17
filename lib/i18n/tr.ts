@@ -57,9 +57,6 @@ export const tr: Dictionary = {
     mediaText:
       "Kütüphane, BM Hedef 3.9'un dört bölümünü izler: tehlikeli kimyasallar ile hava, su ve toprak kirliliği.",
     noneYet: "Henüz blueprint yok",
-    sectionsTitle: "Her blueprint, aynı altı bölüm",
-    sectionsText:
-      "Sağlık, mühendislik, mimarlık ve maliyet kısımlarını her alandan kişiler yazar; böylece çözümleri karşılaştırabilir ve her birinin neyi kapsamadığını görebilirsiniz.",
     worksTitle: "Bu dönem hazırlananlar",
     seeAll: "Tüm blueprint'ler",
   },

@@ -56,9 +56,9 @@ export function AccountDropdown({
         aria-expanded={open}
         aria-controls={menuId}
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-white hover:bg-white/10"
+        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-ink hover:bg-mint"
       >
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-mint-strong text-sm font-bold text-forest">
+        <span className="grid h-8 w-8 place-items-center rounded-full bg-mint text-sm font-bold text-forest-2">
           {initials || "?"}
         </span>
         <span className="hidden max-w-[10rem] truncate text-sm font-semibold sm:block">{name}</span>

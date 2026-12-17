@@ -27,10 +27,10 @@ export function SignInLinks({ lang }: { lang: Locale }) {
   const t = getDictionary(lang).account;
   return (
     <div className="flex items-center gap-2 text-sm font-semibold">
-      <Link href={href(lang, "/login")} className="rounded-full px-3 py-2 text-white/90 hover:bg-white/10 hover:text-white">
+      <Link href={href(lang, "/login")} className="rounded-full px-3 py-2 text-leaf hover:bg-mint">
         {t.signIn}
       </Link>
-      <Link href={href(lang, "/register")} className="rounded-full px-3 py-2 text-white ring-1 ring-white/40 hover:bg-white/10">
+      <Link href={href(lang, "/register")} className="rounded-full px-3 py-2 text-leaf ring-1 ring-mint-strong hover:bg-mint">
         {t.register}
       </Link>
     </div>
