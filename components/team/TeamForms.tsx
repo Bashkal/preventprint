@@ -9,6 +9,7 @@ import {
   saveMember,
   saveReview,
   saveSection,
+  saveSteps,
   type FormState,
 } from "@/app/[lang]/team/actions";
 import { MEDIA, SECTIONS, SETTINGS, type Medium, type SectionType, type Setting, type Status } from "@/lib/blueprints";
@@ -261,6 +262,75 @@ export function DetailsForm({ lang, v }: { lang: Locale; v: DetailsValues }) {
       </div>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <SaveButton pending={pending} label={t.saveDetails} pendingLabel={t.saving} />
+        <Feedback state={state} dirty={dirty} unsaved={t.unsaved} />
+      </div>
+    </form>
+  );
+}
+
+/** Admin: numbered build steps shown at the top of the public page. */
+export function StepsForm({
+  lang,
+  id,
+  slug,
+  en,
+  tr,
+  trMachine,
+}: {
+  lang: Locale;
+  id: string;
+  slug: string;
+  /** Editor text (see parseSteps in lib/steps.ts) */
+  en: string;
+  /** Hand-written Turkish steps, never overwritten */
+  tr: string;
+  /** Current machine translation, shown as a preview */
+  trMachine: string;
+}) {
+  const t = getDictionary(lang).editor;
+  const [state, action, pending] = useActionState(saveSteps, {});
+  const [dirty, setDirty] = useState(false);
+  return (
+    <form onSubmit={submitKeeping(action, setDirty)} onInput={() => setDirty(true)} className="mt-5 space-y-4">
+      <input type="hidden" name="lang" value={lang} />
+      <input type="hidden" name="blueprintId" value={id} />
+      <input type="hidden" name="slug" value={slug} />
+      <p id="steps-hint" className="max-w-[65ch] text-sm text-ink-soft">
+        {t.stepsHint}
+      </p>
+      <div>
+        <label htmlFor="steps_en" className="block text-sm font-semibold">
+          {t.english}
+        </label>
+        <textarea
+          id="steps_en"
+          name="steps_en"
+          rows={12}
+          defaultValue={en}
+          placeholder={t.stepsPlaceholder}
+          aria-describedby="steps-hint"
+          className="input mt-1.5 font-mono text-sm"
+        />
+      </div>
+      <div>
+        <label htmlFor="steps_tr" className="block text-sm font-semibold">
+          {t.turkish} <span className="font-normal text-ink-soft">{t.stepsTrOptional}</span>
+        </label>
+        <textarea id="steps_tr" name="steps_tr" rows={6} defaultValue={tr} aria-describedby="steps-tr-help" className="input mt-1.5 font-mono text-sm" />
+        <p id="steps-tr-help" className="mt-1 text-sm text-ink-soft">
+          {t.stepsTrHelp}
+        </p>
+        {!tr && trMachine && (
+          <details className="mt-2 rounded-xl border border-dashed border-rule bg-bg p-4">
+            <summary className="cursor-pointer text-sm font-semibold">{t.stepsMachinePreview}</summary>
+            <p lang="tr" className="mt-2 max-h-64 overflow-y-auto whitespace-pre-line font-mono text-sm text-ink-soft">
+              {trMachine}
+            </p>
+          </details>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-4">
+        <SaveButton pending={pending} label={t.saveSteps} pendingLabel={t.saving} />
         <Feedback state={state} dirty={dirty} unsaved={t.unsaved} />
       </div>
     </form>

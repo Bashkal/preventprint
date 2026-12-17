@@ -92,6 +92,17 @@ body {
   }
 }
 
+/* Blueprint sections as accordions (<details class="acc">) */
+.acc > summary {
+  list-style: none;
+}
+.acc > summary::-webkit-details-marker {
+  display: none;
+}
+.acc[open] .acc-chev {
+  rotate: 180deg;
+}
+
 /* Form controls (contribution form) */
 .input {
   display: block;

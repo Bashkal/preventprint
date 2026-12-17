@@ -2,6 +2,7 @@
 // Data access (Supabase) lives in lib/data.ts, which is server-only.
 
 import type { AppFile, SectionModel } from "./models/shared";
+import type { BuildStep } from "./steps";
 import type { CostItem } from "./cost";
 import { formatNumber, getDictionary, type Locale } from "./i18n";
 
@@ -52,6 +53,10 @@ export type Blueprint = {
   due: string;
   /** Short, factual points shown in the overview card. */
   highlights: string[];
+  /** Numbered build steps at the top of the page (optional; written by admins). */
+  steps?: BuildStep[];
+  /** The steps are a machine translation, or in the original language because no translation exists. */
+  stepsLang?: { machine: boolean; fallback: boolean };
   /** Section text as plain paragraphs; missing sections are still being written. Empty on list pages. */
   sections: Partial<Record<SectionType, string[]>>;
   /** Per section: shown text is a machine translation, or the original language because no translation exists. */

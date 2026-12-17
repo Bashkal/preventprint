@@ -10,6 +10,7 @@ import { COST_LIMITS } from "@/lib/cost";
 import { MODELS_BUCKET } from "@/lib/models/shared";
 import { otherLang, translateTexts, type Lang } from "@/lib/translate";
 import { getDictionary, hasLocale, href, type Locale } from "@/lib/i18n";
+import { parseSteps, type BuildStep } from "@/lib/steps";
 
 export type FormState = { ok?: boolean; error?: string; message?: string; warning?: string; at?: number };
 
@@ -204,6 +205,64 @@ export async function saveDetails(_: FormState, fd: FormData): Promise<FormState
   }
   refreshPublic(slug);
   return { ok: true, message: jobs.length && !warning ? a.detailsSavedTr : a.detailsSaved, warning, at: Date.now() };
+}
+
+/**
+ * Admin: build steps ("How to build it"). English is written by hand; Turkish is either written by hand
+ * (kept as is) or, when its box is empty, machine-translated, only when the English changed or no Turkish exists.
+ */
+export async function saveSteps(_: FormState, fd: FormData): Promise<FormState> {
+  const ui = uiOf(fd);
+  const a = getDictionary(ui).actions;
+  const viewer = await requireViewer(ui);
+  if (!viewer.member?.is_admin) return { error: a.adminOnly };
+
+  const id = str(fd, "blueprintId");
+  const slug = str(fd, "slug");
+  const en = parseSteps(String(fd.get("steps_en") ?? ""));
+  const tr = parseSteps(String(fd.get("steps_tr") ?? ""));
+  for (const p of [en, tr]) {
+    if (p.badSection) return { error: a.stepsBadSection(p.badSection) };
+    if (p.error) return { error: a.stepsInvalid[p.error] };
+  }
+
+  const supabase = await createServerSupabase();
+  type Steps = { en?: BuildStep[]; tr?: BuildStep[]; _mt?: string[] };
+  const { data: prev, error: readError } = await supabase
+    .from("blueprints")
+    .select("build_steps")
+    .eq("id", id)
+    .maybeSingle<{ build_steps: Steps }>();
+  if (readError) return { error: readError.message.includes("build_steps") ? a.stepsNoColumn : a.couldNotSave(readError.message) };
+  const old = prev?.build_steps ?? {};
+
+  let value: Steps = { en: en.steps };
+  let translated = false;
+  let warning: string | undefined;
+  if (tr.steps.length) {
+    value = { en: en.steps, tr: tr.steps };
+  } else if (en.steps.length) {
+    const unchanged = old.tr?.length && old._mt?.includes("tr") && JSON.stringify(old.en) === JSON.stringify(en.steps);
+    if (unchanged) {
+      value = { en: en.steps, tr: old.tr, _mt: ["tr"] };
+    } else {
+      try {
+        // Titles and non-empty texts in one batch, in order
+        const out = await translateTexts(en.steps.flatMap((st) => (st.text ? [st.title, st.text] : [st.title])), "tr", "en");
+        let i = 0;
+        const trSteps = en.steps.map((st) => ({ ...st, title: out[i++], text: st.text ? out[i++] : "" }));
+        value = { en: en.steps, tr: trSteps, _mt: ["tr"] };
+        translated = true;
+      } catch (e) {
+        warning = a.translationFailed(a.langName.tr, (e as Error).message);
+      }
+    }
+  }
+
+  const { error } = await supabase.from("blueprints").update({ build_steps: value }).eq("id", id);
+  if (error) return { error: error.message.includes("build_steps") ? a.stepsNoColumn : a.couldNotSave(error.message) };
+  refreshPublic(slug);
+  return { ok: true, message: translated ? a.stepsSavedTr : a.stepsSaved, warning, at: Date.now() };
 }
 
 /** Admin: start a new, empty draft blueprint. */

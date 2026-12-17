@@ -8,6 +8,7 @@ import { APP_LIMITS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type A
 import { highlightLines } from "./highlight";
 import type { CostItem } from "./cost";
 import { formatDate, getDictionary, type Locale } from "./i18n";
+import { cleanSteps, type BuildStep } from "./steps";
 
 type Localized<T> = Record<string, T | undefined> & { _mt?: string[] };
 
@@ -22,6 +23,8 @@ type BlueprintRow = {
   original_lang: string;
   due: string | null;
   highlights: Localized<string[]>;
+  /** Added 17 Dec; undefined before that migration runs */
+  build_steps?: Localized<BuildStep[]>;
   sections_done: number;
   /** Added 11 Dec; undefined before that migration runs */
   reviewed_by?: string | null;
@@ -57,6 +60,7 @@ function toBlueprint(row: BlueprintRow, lang: Locale, sections: SectionRow[] = [
     }
   }
   const title = pick(row.title, lang, original);
+  const steps = pick(row.build_steps, lang, original);
   return {
     slug: row.slug,
     title: title.value ?? row.slug,
@@ -67,6 +71,8 @@ function toBlueprint(row: BlueprintRow, lang: Locale, sections: SectionRow[] = [
     status: row.status,
     due: row.due ? formatDate(row.due, lang) : getDictionary(lang).common.dueUnset,
     highlights: pick(row.highlights, lang, original).value ?? [],
+    steps: cleanSteps(steps.value),
+    stepsLang: { machine: steps.machine, fallback: steps.fallback },
     sections: bySection,
     sectionLang,
     sectionsDone: row.sections_done,

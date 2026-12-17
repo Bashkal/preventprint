@@ -19,7 +19,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   return (
     <>
       <section className="hero-bg border-b-2 border-forest">
-        <div className="mx-auto grid grid-cols-1 max-w-7xl items-center gap-8 px-4 py-10 sm:px-6 md:py-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="mx-auto grid grid-cols-1 max-w-7xl items-start gap-8 px-4 py-10 sm:px-6 md:py-12 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
           <div>
             <h1 className="display text-4xl font-bold sm:text-5xl">{t.home.heroTitle}</h1>
             <p className="mt-4 max-w-[56ch] text-lg text-ink-soft">{t.home.heroText}</p>
@@ -40,7 +40,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             </div>
           </div>
           <div className="hidden justify-end lg:flex">
-            <div className="w-full max-w-sm">
+            <div className="w-full max-w-xs">
               <DeviceIllustration lang={lang} />
             </div>
           </div>

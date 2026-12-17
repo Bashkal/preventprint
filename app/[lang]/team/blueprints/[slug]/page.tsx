@@ -6,7 +6,8 @@ import { SECTIONS, type Medium, type SectionType, type Setting, type Status } fr
 import { createServerSupabase } from "@/lib/supabase/server";
 import { canEdit, requireViewer, type TeamMember } from "@/lib/team";
 import { SECTION_ICONS } from "@/components/icons";
-import { DetailsForm, ReviewForm, SectionEditor } from "@/components/team/TeamForms";
+import { DetailsForm, ReviewForm, SectionEditor, StepsForm } from "@/components/team/TeamForms";
+import { cleanSteps, stepsToText, type BuildStep } from "@/lib/steps";
 import { DeleteBlueprint } from "@/components/team/DangerButtons";
 import { ModelUploader } from "@/components/team/ModelUploader";
 import { APP_SECTION, MODEL_SECTIONS, isModelRow, sortAppFiles, toAppFile, toSectionModel, type AppFile, type SectionModelRow } from "@/lib/models/shared";
@@ -53,6 +54,7 @@ type Row = {
   due: string | null;
   status: Status;
   highlights: Record<string, string[]>;
+  build_steps?: { en?: BuildStep[]; tr?: BuildStep[]; _mt?: string[] };
   sections_done: number;
   reviewed_by?: string | null;
   reviewed_on?: string | null;
@@ -158,6 +160,21 @@ async function Editor({ params, lang }: { params: PageProps<"/[lang]/team/bluepr
               highlights: b.highlights?.en ?? [],
               sectionsDone: b.sections_done,
             }}
+          />
+        </section>
+      )}
+
+      {isAdmin && (
+        <section className="card mt-6 p-6 sm:p-8">
+          <h2 className="text-xl font-bold">{t.stepsTitle}</h2>
+          <p className="mt-1 max-w-[65ch] text-sm text-ink-soft">{t.stepsNote}</p>
+          <StepsForm
+            lang={lang}
+            id={b.id}
+            slug={b.slug}
+            en={stepsToText(cleanSteps(b.build_steps?.en))}
+            tr={b.build_steps?._mt?.includes("tr") ? "" : stepsToText(cleanSteps(b.build_steps?.tr))}
+            trMachine={b.build_steps?._mt?.includes("tr") ? stepsToText(cleanSteps(b.build_steps?.tr)) : ""}
           />
         </section>
       )}
