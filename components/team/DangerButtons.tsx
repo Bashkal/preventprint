@@ -5,6 +5,7 @@ import { useActionState, useState } from "react";
 import { Check, FilePlus2, RotateCcw, Trash2, X } from "lucide-react";
 import { deleteBlueprint } from "@/app/[lang]/team/actions";
 import { manageSubmission, type InboxState } from "@/app/[lang]/team/submissions/actions";
+import { deleteFeedback, type FeedbackInboxState } from "@/app/[lang]/team/feedback/actions";
 import { getDictionary, href, type Locale } from "@/lib/i18n";
 
 const red = "rounded-full bg-[#b4432f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#9c3826] disabled:opacity-60";
@@ -120,6 +121,20 @@ export function DeleteBlueprint({ lang, id }: { lang: Locale; id: string }) {
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="lang" value={lang} />
       <ConfirmDelete label={t.deleteBlueprint} confirm={t.deleteConfirm} cancel={t.cancel} pending={pending} pendingLabel={t.deleting} />
+      <ErrorLine error={state.error} />
+    </form>
+  );
+}
+
+/** Feedback inbox: delete one entry (spam, personal data). Admins only. */
+export function DeleteFeedback({ lang, id }: { lang: Locale; id: string }) {
+  const t = getDictionary(lang).feedbackInbox;
+  const [state, action, pending] = useActionState<FeedbackInboxState, FormData>(deleteFeedback, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <input type="hidden" name="lang" value={lang} />
+      <ConfirmDelete label={t.delete} confirm={t.deleteConfirm} cancel={t.keep} pending={pending} pendingLabel={t.deleting} />
       <ErrorLine error={state.error} />
     </form>
   );

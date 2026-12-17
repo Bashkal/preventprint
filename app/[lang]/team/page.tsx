@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { CheckCircle2, CircleDashed, Clock, Inbox, PencilLine, UserCheck } from "lucide-react";
+import { CheckCircle2, CircleDashed, Clock, Inbox, MessageSquareText, PencilLine, UserCheck } from "lucide-react";
 import { SECTIONS, mediumName, type Medium, type SectionType, type Status } from "@/lib/blueprints";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { requireViewer } from "@/lib/team";
@@ -36,7 +36,7 @@ async function Dashboard({ lang }: { lang: Locale }) {
   }
 
   const supabase = await createServerSupabase();
-  const [{ data: blueprints }, { data: sections }, pending, { count: newSubmissions }] = await Promise.all([
+  const [{ data: blueprints }, { data: sections }, pending, { count: newSubmissions }, { count: feedbackCount }] = await Promise.all([
     supabase
       .from("blueprints")
       .select("id, slug, title, medium, status, sections_done, original_lang, due")
@@ -46,6 +46,8 @@ async function Dashboard({ lang }: { lang: Locale }) {
       ? supabase.from("profiles").select("user_id", { count: "exact", head: true })
       : Promise.resolve({ count: null }),
     supabase.from("submissions").select("id", { count: "exact", head: true }).eq("status", "new"),
+    // Missing before the 17 Dec migration: count stays null and the link is still shown
+    supabase.from("feedback").select("id", { count: "exact", head: true }),
   ]);
   const { count: memberCount } = viewer.member.is_admin
     ? await supabase.from("team_members").select("user_id", { count: "exact", head: true })
@@ -89,6 +91,14 @@ async function Dashboard({ lang }: { lang: Locale }) {
           {t.newSubmissions(newSubmissions ?? 0)}
         </Link>
       )}
+
+      <Link
+        href={href(lang, "/team/feedback")}
+        className="mt-4 flex max-w-2xl items-center gap-3 rounded-2xl p-4 font-medium ring-1 ring-rule hover:bg-mint hover:underline"
+      >
+        <MessageSquareText className="h-5 w-5 shrink-0 text-leaf" aria-hidden="true" />
+        {t.feedbackLink(feedbackCount ?? 0)}
+      </Link>
 
       <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
         {(blueprints ?? []).map((b) => {

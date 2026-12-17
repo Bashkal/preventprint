@@ -20,6 +20,7 @@ import { SectionFiles } from "@/components/SectionFiles";
 import { CostTable } from "@/components/CostTable";
 import { safetyTypesFor } from "@/lib/safety";
 import { OpenDetailsOnHash } from "@/components/OpenDetailsOnHash";
+import { FeedbackBox } from "@/components/FeedbackBox";
 
 export async function generateStaticParams() {
   const blueprints = await getBlueprints("en");
@@ -288,6 +289,8 @@ async function BlueprintContent({ params }: { params: PageProps<"/[lang]/bluepri
             })}
           </div>
         </section>
+
+        <FeedbackBox lang={lang} slug={b.slug} />
       </div>
 
       <CtaBand lang={lang} />
